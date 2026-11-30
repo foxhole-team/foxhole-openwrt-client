@@ -26,6 +26,7 @@ const POLICY='/etc/foxhole/update-policy.json';
 const UPLOAD=ROOT+'/upload.json';
 const KEY='/usr/share/foxhole/foxhole-openwrt-apk.pem';
 const TERMINAL=['SUCCEEDED','FAILED','RECOVERY_REQUIRED'];
+const BASE_STAGE_OVERHEAD=4194304;
 let current_cache=null;
 let command_generation=null;
 
@@ -367,9 +368,14 @@ function cleanup_pending_assets() {
  discard_upload(upload);
 };
 function budget(candidate,ctx) {
- return {downloadBytes:candidate.bytes,stagingBytes:candidate.installedBytes+2*candidate.bytes+4194304,
-  runtimeMemoryBytes:0,flashRequiredBytes:bootstrap.flash_required_bytes,ramRequiredBytes:candidate.installedBytes+4*candidate.bytes+4194304+model.reserve_bytes,
+ return {downloadBytes:candidate.bytes,stagingBytes:candidate.installedBytes+2*candidate.bytes+BASE_STAGE_OVERHEAD,
+  runtimeMemoryBytes:0,flashRequiredBytes:bootstrap.flash_required_bytes,ramRequiredBytes:candidate.installedBytes+4*candidate.bytes+BASE_STAGE_OVERHEAD+model.reserve_bytes,
   flashAvailableBytes:ctx.flashAvailableBytes,ramAvailableBytes:ctx.ramAvailableBytes};
+};
+function require_resources(candidate,ctx) {
+ let required=budget(candidate,ctx);
+ if(ctx.ramAvailableBytes<required.ramRequiredBytes||ctx.flashAvailableBytes<required.flashRequiredBytes)fail('NO_SPACE');
+ return required;
 };
 function switch_available() {
  let path='/usr/libexec/foxhole-ram-switch';parents(fs.dirname(path));let info=fs.lstat(path);
@@ -384,7 +390,7 @@ function make_plan(principal,automatic) {
  if(model.compare(candidate.version,installed.version)<=0)fail('DOWNGRADE_REJECTED');
  verified_candidate(candidate);
  if(!switch_available())fail('RAM_STAGE_UNAVAILABLE');
- let required=budget(candidate,ctx);if(ctx.ramAvailableBytes<required.ramRequiredBytes||ctx.flashAvailableBytes<required.flashRequiredBytes)fail('NO_SPACE');
+ let required=require_resources(candidate,ctx);
  let plan={schema:1,routerId:ctx.routerId,revision:value.revision,planId:'update-plan-'+random(),
   fromVersion:installed.version,toVersion:candidate.version,engineIds:sort(map(ctx.modules,item=>item.id)),
   fromBaseSha256:installed.marker.baseSha256,fromStage:installed.marker.stage,
@@ -603,6 +609,8 @@ export function status(principal) {
  }
  return {schema:1,supported:true,routerId:ctx.routerId,revision:value.revision,currentVersion:installed.version,
   availableVersion:value.availableVersion,availability:value.availability,lastCheckedAtUnixMs:value.lastCheckedAtUnixMs,
+  ...(principal?.kind=='admin'?{baseSpaceBlocked:ctx.flashAvailableBytes<bootstrap.flash_required_bytes||
+   ctx.ramAvailableBytes<model.reserve_bytes+BASE_STAGE_OVERHEAD}:{}),
   failureReason:value.failureReason,busy:active(job)||job?.state=='RECOVERY_REQUIRED'||core_upload.busy(),deviceDownloadRequired:relay,
   deviceDownloadKind:relay?value.relayEvidence.cohortKind||'BASE':'BASE',coreCohortRelay:1,
   coreAvailability:value.coreAvailability||'UNKNOWN',
@@ -788,10 +796,10 @@ export function run(id) {
     fetched=download(model.origin+selected.releaseTag+'/'+selected.file,directory+'/base.apk',selected.bytes);require_job(job);
     if(fetched.code!=0){record_check_failure(job,'DOWNLOAD_FAILED',fetched.network);fail('DOWNLOAD_FAILED');}
     progress(job,'VERIFYING','VERIFYING_PACKAGE',30);
-    let candidate=stage_candidate(directory+'/base.apk',selected,id);require_job(job);publish_candidate(candidate,()=>require_job(job));
+    let candidate=stage_candidate(directory+'/base.apk',selected,id);require_job(job);
+    require_resources(candidate,context());
+    publish_candidate(candidate,()=>require_job(job));
    }
-   let package_state=state();
-   if(core_failure!=null && package_state.availability!='AVAILABLE')fail(core_failure);
    transaction(()=>{let value=state();value.coreCheckFailure=core_failure;
     value.coreAvailability=core_failure?'UNKNOWN':core?'CURRENT':'UNKNOWN';
     value.coreCohortSha256=core?core.reference.bodySha256:null;

@@ -1,11 +1,11 @@
-import { UpdatePanel, initializeUpdatePolicy } from './update-panel.js?v=1.0.20-r1-ui23';
-import { EnginePanel } from './engine-panel.js?v=1.0.20-r1-ui23';
-import { BackupPanel } from './backup-panel.js?v=1.0.20-r1-ui23';
-import { LogsPanel } from './logs-panel.js?v=1.0.20-r1-ui23';
-import { PairingPanel } from './pairing-panel.js?v=1.0.20-r1-ui23';
-import { HelpPanel } from './help-content.js?v=1.0.20-r1-ui23';
-import { hasHost, request, cancelPending, PanelError } from './bridge.js?v=1.0.20-r1-ui23';
-import { Charts, formatBytes, setCountryLabel } from './charts.js?v=1.0.20-r1-ui23';
+import { UpdatePanel, initializeUpdatePolicy } from './update-panel.js?v=1.0.21-r1-ui32';
+import { EnginePanel } from './engine-panel.js?v=1.0.21-r1-ui32';
+import { BackupPanel } from './backup-panel.js?v=1.0.21-r1-ui32';
+import { LogsPanel } from './logs-panel.js?v=1.0.21-r1-ui32';
+import { PairingPanel } from './pairing-panel.js?v=1.0.21-r1-ui32';
+import { HelpPanel } from './help-content.js?v=1.0.21-r1-ui32';
+import { hasHost, request, cancelPending, PanelError } from './bridge.js?v=1.0.21-r1-ui32';
+import { Charts, formatBytes, setCountryLabel } from './charts.js?v=1.0.21-r1-ui32';
 import {
   clientDeviceIcon, clientDeviceType, clone, countryCodes,
   countryFlagPath, finite, maskIpv4, maskMac, networkDeviceIcon,
@@ -13,10 +13,10 @@ import {
   panelTheme, setPanelTheme, randomId,
   serverCountryCode,
   validAddress
-} from './frontend-model.js?v=1.0.20-r1-ui23';
+} from './frontend-model.js?v=1.0.21-r1-ui32';
 import {
   bindVerticalDismiss, ModalFlow, PopupController, waitForMotion
-} from './ui-controller.js?v=1.0.20-r1-ui23';
+} from './ui-controller.js?v=1.0.21-r1-ui32';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -39,6 +39,10 @@ const LICENSE_VERSION = 1;
 let licenseRequired = false;
 let licenseRequiredVersion = LICENSE_VERSION;
 let state = null;
+let clientObservations = new Map();
+let clientStatusRevision = null;
+let clientStatusNextPoll = 0;
+let clientStatusNeedsTls = false;
 let installedPackage = null;
 let packageMetadataPending = null;
 let draft = null;
@@ -59,9 +63,8 @@ let pinCooldownDeadline = 0;
 let pinCooldownTimer = null;
 let epoch = 0;
 let toastTimer = 0;
+const VPN_NOTICE_TIMEOUT = 12000;
 let runtimeNoticeKey = null;
-let connectedNoticeKey = null;
-let connectionNoticeStarted = 0;
 const storedRuleFilter = storage.get('rules.filter');
 let ruleFilter = ['country', 'address', 'site'].includes(storedRuleFilter)
   ? storedRuleFilter : 'all';
@@ -352,7 +355,7 @@ function prepareModalView(view) {
     const shared = $('[data-vpn-server-shared]');
     if (shared) shared.hidden = view.data.plan == null || view.data.plan.removalAvailable === true || view.data.plan.available !== true;
   }
-  if (view.name === 'updates') void updatePanel.open();
+  if (view.name === 'updates') void updatePanel.open(false, true);
   if (view.name === 'logs') void logsPanel.open();
   if (view.name === 'about') {
     renderAbout();
@@ -515,9 +518,9 @@ function serverMetricGrid(server) {
 }
 
 function lastConnection(value) {
-  if (value == null) return t('client.never');
+  if (value == null) return '—';
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return t('client.never');
+  if (!Number.isFinite(date.getTime())) return '—';
   return new Intl.DateTimeFormat(language, {
     dateStyle: 'short', timeStyle: 'short'
   }).format(date);
@@ -587,7 +590,7 @@ function presentToast() {
   node.showPopover?.();
 }
 
-function toast(message, kind = 'success') {
+function toast(message, kind = 'success', duration = 5000, oneLine = false) {
   clearTimeout(toastTimer);
   const node = $('[data-toast]');
   $('[data-toast-text]', node).replaceChildren(message);
@@ -596,9 +599,10 @@ function toast(message, kind = 'success') {
   }[kind] ?? '#icon-info';
   $('[data-toast-icon]', node).setAttribute('href', toastIcon);
   node.className = `toast is-${kind}`;
+  node.classList.toggle('toast-vpn-status', oneLine);
   node.hidden = false;
   presentToast();
-  toastTimer = setTimeout(hideToast, 5000);
+  if (duration > 0) toastTimer = setTimeout(hideToast, duration);
 }
 
 function setBusy(value) {
@@ -734,6 +738,26 @@ function updateServerMetrics(row, server) {
   }
 }
 
+function emptyEntity(type) {
+  const empty = element('div', 'empty-state is-entity-empty');
+  empty.append(icon('info'), element('strong', '', t(`${type}s.empty_title`)));
+  return empty;
+}
+
+function clientObservation(id) {
+  const observed = clientObservations.get(id);
+  if (clientStatusRevision === state.revision) return observed;
+  return observed ? { lastSeen: observed.lastSeen } : undefined;
+}
+
+function renderClientStatus(node, id) {
+  const online = clientObservation(id)?.online;
+  node.textContent = t(online === true ? 'server.connected' :
+    online === false ? 'client.inactive' : 'client.status_unknown');
+  node.classList.toggle('is-online', online === true);
+  node.title = clientStatusNeedsTls ? t('client.status_tls') : '';
+}
+
 function renderLists() {
   if (!state) return;
   $('[data-vpn-server-section]').hidden = state.settings.vpnServerEnabled !== true;
@@ -744,6 +768,10 @@ function renderLists() {
       const row = $(`[data-server-list] [data-id="${server.id}"]`);
       if (row) updateServerMetrics(row, server);
     }
+    for (const client of state.clients) {
+      const status = $(`[data-client-list] [data-id="${client.id}"] .entity-status`);
+      if (status) renderClientStatus(status, client.id);
+    }
     return;
   }
   renderedEntities = renderKey;
@@ -752,10 +780,7 @@ function renderLists() {
     const list = $(`[data-${type}-list]`);
     const fragment = document.createDocumentFragment();
     if (!items.length) {
-      const empty = element('div', 'empty-state is-entity-empty');
-      empty.append(icon('info'));
-      empty.append(element('strong', '', t(`${type}s.empty_title`)));
-      fragment.append(empty);
+      fragment.append(emptyEntity(type));
       list.replaceChildren(fragment);
       continue;
     }
@@ -774,9 +799,8 @@ function renderLists() {
       const desired = type === 'server' &&
         state.runtime?.desiredServerId === item.id;
       const status = element('span', 'entity-status',
-        t(type === 'server' ? active ? 'server.connected' :
-          desired ? `server.${state.runtime.phase}` : 'server.stopped' :
-          'client.inactive'));
+        type === 'server' ? t(active ? 'server.connected' :
+          desired ? `server.${state.runtime.phase}` : 'server.stopped') : '');
       row.classList.toggle('is-active', Boolean(active));
       status.classList.toggle('is-online', Boolean(active));
       status.classList.toggle('is-offline', type === 'server' &&
@@ -790,6 +814,7 @@ function renderLists() {
         main.append(status);
         row.append(main, serverMetricGrid(item));
       } else {
+        renderClientStatus(status, item.id);
         row.append(identity, status);
       }
       fragment.append(row);
@@ -801,43 +826,20 @@ function renderLists() {
 function renderRuntimeNotice() {
   if (!token || !state || pinSetupRequired) return;
   const runtime = state.runtime;
+  const connecting = runtime.phase === 'connecting' && !runtime.error;
   const key = [runtime.phase, runtime.activeServerId,
-    runtime.desiredServerId, runtime.since, runtime.error].join(':');
-  if (key !== runtimeNoticeKey) {
-    const previous = runtimeNoticeKey;
-    runtimeNoticeKey = key;
-    connectionNoticeStarted = Date.now();
-    if (!runtime.connected) connectedNoticeKey = null;
-    if (!runtime.connected && previous) {
-      toast(runtime.error ? errorText({ code: runtime.error }) :
-        t(`dashboard.runtime_${runtime.phase}`),
-      ['error', 'blocked'].includes(runtime.phase) ? 'error' : 'info');
-    }
+    runtime.desiredServerId, runtime.connected ? runtime.since : null, runtime.error].join(':');
+  if (key === runtimeNoticeKey) return;
+  const previous = runtimeNoticeKey;
+  runtimeNoticeKey = key;
+  if (runtime.connected) {
+    toast(t('server.connected_notice'), 'success', VPN_NOTICE_TIMEOUT, true);
+  } else if (previous || connecting) {
+    toast(runtime.error ? errorText({ code: runtime.error }) :
+      t(`dashboard.runtime_${runtime.phase}`),
+    ['error', 'blocked'].includes(runtime.phase) ? 'error' : 'info',
+    connecting ? 0 : VPN_NOTICE_TIMEOUT, connecting);
   }
-  if (!runtime.connected || connectedNoticeKey === key ||
-      (!runtime.country && Date.now() - connectionNoticeStarted < 10000))
-    return;
-  connectedNoticeKey = key;
-  const server = state.servers.find((item) =>
-    item.id === runtime.activeServerId);
-  const notice = element('span', 'connection-notice');
-  notice.append(element('strong', '', t('server.connected_notice', {
-    name: server?.name || t('server.default_name')
-  })));
-  const details = element('span', 'connection-notice-details');
-  if (runtime.country) {
-    const flag = document.createElement('img');
-    flag.src = countryFlagPath(runtime.country);
-    flag.alt = '';
-    flag.width = 16;
-    flag.height = 12;
-    details.append(flag, document.createTextNode(
-      `${regionName(runtime.country)} · `));
-  }
-  details.append(element('span', 'connection-notice-status',
-    t('server.connected')));
-  notice.append(details);
-  toast(notice);
 }
 
 async function openView(name, data = {}, reset = false) {
@@ -1045,12 +1047,16 @@ function renderClientControl(data) {
   $('[data-client-control-type]').textContent = t(`client.${type}`);
   $('[data-client-control-icon] use').setAttribute('href',
     `#icon-${clientDeviceIcon(type)}`);
-  $('[data-client-incoming]').textContent = formatBytes(
-    finite(client.metrics?.received) ?? 0);
-  $('[data-client-outgoing]').textContent = formatBytes(
-    finite(client.metrics?.sent) ?? 0);
-  $('[data-client-last-connection]').textContent = lastConnection(
-    client.metrics?.lastConnected);
+  renderClientStatus($('[data-client-control-status]'), client.id);
+  const observation = clientObservation(client.id);
+  const received = observation?.traffic?.received ?? finite(client.metrics?.received) ?? 0;
+  const sent = observation?.traffic?.sent ?? finite(client.metrics?.sent) ?? 0;
+  $('[data-client-incoming]').textContent = formatBytes(received);
+  $('[data-client-outgoing]').textContent = formatBytes(sent);
+  const connected = observation?.lastSeen || client.metrics?.lastConnected;
+  $('[data-client-last-connection]').textContent = connected
+    ? lastConnection(connected)
+    : received > 0 || sent > 0 ? t('client.connected_before') : '—';
 }
 
 const regionCaches = new Map();
@@ -1575,8 +1581,9 @@ function renderManagement() {
   const selected = view.data.tab || 'servers';
   for (const type of ['server', 'client']) {
     const list = $(`[data-management-${type}s]`);
+    const items = state[`${type}s`];
     const rows = document.createDocumentFragment();
-    for (const item of state[`${type}s`]) {
+    for (const item of items) {
       const row = element('div', 'management-row');
       row.append(icon(type === 'server' ? 'server' :
         clientDeviceIcon(item.deviceType)));
@@ -1597,9 +1604,9 @@ function renderManagement() {
       row.append(name, actions);
       rows.append(row);
     }
-    if (!state[`${type}s`].length) rows.append(element('div', 'empty-state is-compact', t(`${type}s.empty_title`)));
+    if (!items.length) rows.append(emptyEntity(type));
     list.replaceChildren(rows);
-    $(`[data-${type}-count]`).textContent = state[`${type}s`].length;
+    $(`[data-${type}-count]`).textContent = items.length;
   }
   for (const button of $$('[data-network-tab]')) {
     const active = button.dataset.networkTab === selected;
@@ -1990,13 +1997,13 @@ function setSectionCollapsed(id, collapsed) {
   const key = collapsed ? 'action.expand' : 'action.collapse';
   button.classList.toggle('is-collapsed', collapsed);
   button.setAttribute('aria-expanded', String(!collapsed));
-  const heading = $('[data-status-heading]');
-  if (id === 'status' && heading) heading.setAttribute('aria-expanded', String(!collapsed));
+  const heading = $(`[data-section-id="${id}"]`);
+  heading?.setAttribute('aria-expanded', String(!collapsed));
   button.setAttribute('aria-label', t(key));
   button.title = t(key);
   button.dataset.i18nTitle = key;
   button.dataset.i18nAriaLabel = key;
-  const label = $('[data-collapse-label], .visually-hidden[data-i18n]', button);
+  const label = heading?.querySelector('[data-collapse-label]') || $('.visually-hidden[data-i18n]', button);
   if (label) {
     label.dataset.i18n = key;
     label.textContent = t(key);
@@ -2193,10 +2200,45 @@ function showTelemetryStatus(key) {
 
 function stopPolling() { clearTimeout(pollTimer); pollTimer = 0; }
 
+async function refreshClientStatuses() {
+  if (!state?.settings.vpnServerEnabled || !state.clients.length ||
+      clientStatusNeedsTls || performance.now() < clientStatusNextPoll) return;
+  clientStatusNextPoll = performance.now() + 15000;
+  const scope = epoch, revision = state.revision;
+  try {
+    const value = await api('client.status', { includeTraffic: true });
+    if (scope !== epoch || revision !== state?.revision) return;
+    if (value.schema !== 1 || value.revision !== revision || !Array.isArray(value.clients)) {
+      clientStatusRevision = null;
+    } else {
+      const profiles = new Set(state.clients.map(client => client.id));
+      const observed = new Map();
+      for (const row of value.clients) {
+        if (!profiles.has(row?.id)) continue;
+        observed.set(row.id, {
+          online: typeof row.online === 'boolean' ? row.online : null,
+          traffic: row.traffic,
+          lastSeen: row.online === true ? Date.now() : clientObservations.get(row.id)?.lastSeen
+        });
+      }
+      clientObservations = observed;
+      clientStatusRevision = revision;
+    }
+  } catch (error) {
+    if (scope !== epoch || revision !== state?.revision) return;
+    clientStatusRevision = null;
+    clientStatusNeedsTls = error.code === 'tls_required';
+  }
+  renderLists();
+  const view = modal.current;
+  if (view?.name === 'client-control' && !modal.transitioning) renderClientControl(view.data);
+}
+
 async function poll() {
   stopPolling();
   if (!token || document.hidden || polling) return;
   polling = true;
+  void refreshClientStatuses();
   const currentEpoch = epoch;
   try {
     const payload = await api('telemetry');
@@ -2238,7 +2280,7 @@ function localLock() {
   pairingPanel.close();
   clearTimeout(toastTimer);
   hideToast();
-  runtimeNoticeKey = connectedNoticeKey = null;
+  runtimeNoticeKey = null;
   epoch += 1;
   token = null;
   pinSetupRequired = false;
@@ -2246,6 +2288,10 @@ function localLock() {
   licenseRequired = false;
   licenseRequiredVersion = LICENSE_VERSION;
   state = null;
+  clientObservations.clear();
+  clientStatusRevision = null;
+  clientStatusNextPoll = 0;
+  clientStatusNeedsTls = false;
   installedPackage = null;
   packageMetadataPending = null;
   draft = null;

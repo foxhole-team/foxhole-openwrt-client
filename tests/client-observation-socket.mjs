@@ -32,7 +32,7 @@ let store = { read: (path, limit) => records[path] };
 function session(request) { if (request.args?.token != 'synthetic-session') die('unauthorized'); };
 function locked(fn) { return fn(); };
 function state_record() { return state; };
-${[['online_ready', 'connection, flags, deadline'], ['read_online', 'listener, ids, legacy'],
+${[['online_ready', 'connection, flags, deadline'], ['read_online', 'listener, ids, legacy, traffic'],
   ['client_status', 'request']].map(([name, args]) =>
   `function ${name}(${args}) ${functionBody(rpc, name)};`).join('\n')}
 print(sprintf('%J', client_status({ args: { token: 'synthetic-session' } })), '\\n');

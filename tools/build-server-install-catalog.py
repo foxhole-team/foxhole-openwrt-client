@@ -52,6 +52,7 @@ def main():
     parser.add_argument('--catalog', type=Path, required=True)
     parser.add_argument('--budget', type=Path, required=True)
     parser.add_argument('--architecture', choices=['aarch64_cortex-a53', 'x86_64'], required=True)
+    parser.add_argument('--openwrt-release', choices=['25.12.5', '25.12.6'], default='25.12.5')
     parser.add_argument('--release-tag', required=True)
     parser.add_argument('--factory-keys', type=Path, required=True)
     parser.add_argument('--apk', required=True)
@@ -62,7 +63,8 @@ def main():
     budget = document(args.budget)
     catalog = document(args.catalog)
     validate_role(catalog, budget, args.architecture)
-    platform = [row for row in catalog['platforms'] if row['architecture'] == args.architecture]
+    platform = [row for row in catalog['platforms'] if row['architecture'] == args.architecture
+                and args.openwrt_release in row['supportedOpenWrt']]
     need(len(platform) == 1 and platform[0].get('server'), 'No qualified server in this platform catalog')
     platform = platform[0]
     pointer = platform['packageUniverse']
@@ -70,6 +72,9 @@ def main():
     need(sha(universe_path) == pointer['sha256'],
          'Actual package universe differs')
     universe = document(universe_path, 8388608)
+    need(universe['supportedOpenWrt'] == [args.openwrt_release] and
+         universe['supportedTargets'] == platform['supportedTargets'] and
+         len(platform['supportedTargets']) == 1, 'Exact firmware and target universe required')
     mode = budget['mode']
     need(mode in ('ram', 'flash'), 'Exact storage required')
     server = universe['server'][mode]
@@ -158,7 +163,7 @@ def main():
         assets.append({'file': volatile.name, 'sha256': sha(volatile), 'bytes': volatile.stat().st_size,
                        'role': 'binary', 'url': origin + volatile.name})
     entry = {'schema': 1, 'kind': 'server-install-entry-v1', 'architecture': args.architecture,
-             'target': platform['supportedTargets'][0], 'openwrtRelease': '25.12.5', 'storage': mode.upper(),
+             'target': platform['supportedTargets'][0], 'openwrtRelease': args.openwrt_release, 'storage': mode.upper(),
              'releaseTag': args.release_tag, 'sourceCatalogSha256': sha(args.catalog), 'sourceBudgetSha256': sha(args.budget),
              'server': {'name': server['name'], 'version': next(row['version'] for row in packages if row['name'] == server['name']),
                         'binarySha256': server['binarySha256'], 'binaryBytes': producer['binaryBytes'],

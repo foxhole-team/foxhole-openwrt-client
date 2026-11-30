@@ -35,20 +35,21 @@ export class PairingPanel {
     this.sequence = 0;
     this.devices = null;
     this.loading = false;
-    this.failed = false;
+    this.failure = null;
   }
-  close() { this.sequence++; this.devices = null; this.loading = false; this.failed = false; }
+  close() { this.sequence++; this.devices = null; this.loading = false; this.failure = null; }
   current(sequence, scope) { return sequence === this.sequence && scope === this.scope(); }
   async open() {
     const sequence = ++this.sequence, scope = this.scope();
-    this.loading = true; this.failed = false; this.render();
+    this.loading = true; this.failure = null; this.render();
     try {
       const devices = parsePairings(await this.call('pair.list'));
       if (!this.current(sequence, scope)) return;
       this.devices = devices;
     } catch (error) {
       if (!this.current(sequence, scope)) return;
-      this.failed = true; this.error(error);
+      this.failure = error?.code || 'unavailable';
+      if (this.failure !== 'tls_required') this.error(error);
     } finally {
       if (this.current(sequence, scope)) { this.loading = false; this.render(); }
     }
@@ -78,15 +79,17 @@ export class PairingPanel {
     const root = document.querySelector('[data-pairing-list]');
     if (!root) return;
     const status = document.querySelector('[data-pairing-status]');
+    const needsTls = this.failure === 'tls_required';
     const refresh = document.querySelector('[data-action="pairing-refresh"]');
     if (refresh) refresh.disabled = this.loading;
-    status.textContent = this.loading ? this.text('auth.loading') : this.failed ? this.text('error.unavailable')
+    status.textContent = this.loading ? this.text('auth.loading') : needsTls ? this.text('pairing.tls_required')
+      : this.failure ? this.text('error.unavailable')
       : !this.devices?.length ? this.text('pairing.empty') : '';
     status.className = this.loading ? 'muted foxhole-loading' : 'muted';
     status.hidden = !status.textContent;
-    root.hidden = !this.devices?.length || this.failed;
+    root.hidden = !this.devices?.length || Boolean(this.failure);
     root.inert = this.loading;
-    root.parentElement.style.setProperty('--pair-count', String(this.devices?.length ?? this.knownCount ?? 1));
+    root.parentElement.style.setProperty('--pair-count', String(needsTls ? 0 : this.devices?.length ?? this.knownCount ?? 1));
     root.parentElement.classList.toggle('is-refreshing', this.loading && !root.hidden);
     if (root.hidden) { root.replaceChildren(); return; }
     if (this.loading) return;

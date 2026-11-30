@@ -58,3 +58,13 @@ test('SDK public asset install normalizes private input modes without changing p
     await rm(temporary, { recursive: true, force: true });
   }
 });
+
+test('FoxHole web entry points require HTTPS before dispatching any API action', async () => {
+  const gateway = await readFile(join(source, 'root/www/cgi-bin/foxhole'), 'utf8');
+  const gate = "if (env.HTTPS != 'on')\n\treject('403 Forbidden', 'tls_required');";
+  assert.ok(gateway.indexOf(gate) > 0 && gateway.indexOf(gate) < gateway.indexOf('fs.stdin.read'));
+  assert.match(gateway, /let expected = 'https:\/\/' \+ host/);
+  const view = await readFile(join(source, 'htdocs/luci-static/resources/view/foxhole/client.js'), 'utf8');
+  assert.match(view, /location\.replace\(url\.href\)/);
+  assert.match(view, /if \(window\.location\.protocol !== 'https:'\)\s+throw \{ code: 'tls_required' \};/);
+});

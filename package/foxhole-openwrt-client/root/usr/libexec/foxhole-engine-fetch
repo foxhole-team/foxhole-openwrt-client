@@ -4,7 +4,12 @@ umask 077
 url=${1:?fixed release URL}
 output=${2:?owned private target}
 bytes=${3:?bounded bytes}
+use_api=0
 case "$url" in
+  https://api.github.com/repos/foxhole-team/foxhole-openwrt-client/releases/assets/*|https://api.github.com/repos/foxhole-team/foxhole-core/releases/assets/*)
+    case "${url##*/assets/}" in ''|*[!0-9]*) exit 1 ;; esac
+    use_api=1
+    ;;
   https://github.com/foxhole-team/foxhole-openwrt-client/releases/download/v*|https://github.com/foxhole-team/foxhole-core/releases/download/v*) ;;
   *) exit 1 ;;
 esac
@@ -17,7 +22,11 @@ case "$bytes" in ''|*[!0-9]*) exit 1 ;; esac
 partial=$(mktemp "${output}.part.XXXXXX")
 trap 'rm -f "$partial"' EXIT HUP INT TERM
 ulimit -f "$(( (bytes + 511) / 512 ))"
-uclient-fetch -T 120 -O "$partial" "$url" >/dev/null 2>&1
+if [ "$use_api" -eq 1 ]; then
+  uclient-fetch -T 20 --header='Accept: application/octet-stream' -O "$partial" "$url" >/dev/null 2>&1
+else
+  uclient-fetch -T 120 -O "$partial" "$url" >/dev/null 2>&1
+fi
 [ "$(wc -c < "$partial")" -le "$bytes" ] || exit 1
 # The caller verifies the canonical hash and signature before use.
 ln -T "$partial" "$output"

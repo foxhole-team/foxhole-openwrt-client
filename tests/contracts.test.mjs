@@ -11,7 +11,7 @@ const writeMethods = ['vpnServer.set', 'backup.apply', 'updates.deviceBegin', 'u
   'server.start', 'server.stop', 'client.save', 'client.update', 'client.access',
   'client.delete', 'pin.change', 'pair.create', 'pair.revoke', 'phone.provision',
   'phone.handoff'];
-const mobileMethods = ['setup.reset', 'client.status', 'pair.create', 'pair.unlock', 'pair.list', 'pair.revoke',
+const mobileMethods = ['setup.reset', 'pair.create', 'pair.unlock', 'pair.list', 'pair.revoke',
   'phone.status', 'phone.provision', 'phone.capabilities', 'phone.handoff', 'phone.resolve'];
 
 test('LuCI declarations match RPC names, arguments and ACL scopes', async () => {
@@ -54,6 +54,14 @@ test('host projects payload fields into positional RPC arguments', async () => {
     assert.deepEqual(call.args, declaration.params.map((key) => payload[key]), action);
     assert.equal(host.replies.at(-1)[1], host.origin);
   }
+});
+
+test('LuCI redirects HTTP before creating an RPC-capable panel', async () => {
+  const host = await hostHarness('http://router.invalid:80');
+  assert.deepEqual(host.redirects, ['https://router.invalid/cgi-bin/luci/admin/services/foxhole?mode=panel#vpn']);
+  assert.equal(host.hasFrame, false);
+  assert.equal(host.calls.length, 0);
+  assert.equal(host.replies.length, 0);
 });
 
 test('host rejects foreign origins, frames and malformed messages', async () => {
@@ -327,9 +335,10 @@ test('help uses the shared modal without another overlay', async () => {
   assert.doesNotMatch(shell, /data-i18n="[^"]*_copy"/);
 });
 
-test('updates, protocols and backup size to content while log refresh has one accessible header control', async()=>{
+test('updates reserve their height, protocols and backup fit content, and logs expose one refresh action', async()=>{
  const html=await read(`${panelRoot}/shell.html`), css=await read(`${panelRoot}/app.css`), app=await read(`${panelRoot}/app.js`);
- assert.match(css,/\.modal:is\(\.view-updates, \.view-engines, \.view-backup\)\[open\] \{ height: fit-content/);
+ assert.match(css,/\.modal\.view-updates\[open\] \{ height: \d+rem/);
+ assert.match(css,/\.modal:is\(\.view-engines, \.view-backup, \.view-network-management\)\[open\] \{ height: fit-content/);
  assert.doesNotMatch(html,/data-i18n="backup.description"/);
  assert.match(html,/data-action="logs-refresh" data-log-refresh hidden data-i18n-title="logs.refresh" data-i18n-aria-label="logs.refresh"/);
  assert.equal((html.match(/data-action="logs-refresh"/g)||[]).length,1);
@@ -400,7 +409,9 @@ test('FoxHole themes, WAN metadata and section controls are explicit', async () 
     bg: '#f2e8d5', fg: '#2a2118', muted: '#665440', surface: '#fff8ea', line: '#b7a17d'
   })) assert.ok(lightPalette.includes(`--${token}: ${color};`), `light palette: ${token}`);
   assert.match(css, /\.setting-row \{[^}]*border-top: 1px solid var\(--line\)/);
-  assert.match(css, /\.vpn-button \{ background: transparent/);
+  assert.match(css, /\.icon-button \{[^}]*background: var\(--surface\)/);
+  assert.doesNotMatch(css, /\.vpn-button \{[^}]*background:/);
+  assert.match(css, /html\.theme-foxhole \.outline-button\[data-server-toggle\]\.is-danger \{ --vpn-action-fill: var\(--danger\)/);
   assert.doesNotMatch(css, /html\.theme-dark \.vpn-button/);
   assert.match(css,
     /--topbar-gutter: max\(clamp\(9px, 2vw, 22px\), calc\(\(100% - 1056px\) \/ 2\)\)/);
@@ -428,10 +439,15 @@ test('FoxHole themes, WAN metadata and section controls are explicit', async () 
   assert.match(shell, /data-section-toggle="status"/);
   assert.match(shell, /data-section-toggle="servers"/);
   assert.match(shell, /data-section-toggle="clients"/);
+  for (const [section, profile] of [['servers','server'],['clients','client']]) {
+    const heading = shell.split(`id="${section}-heading"`)[1].split('data-section-body=')[0];
+    assert.match(heading, new RegExp(`</h2>\\s*<button class="section-add-button"[^>]*data-action="add-${profile}"[^>]*data-i18n-aria-label="add\\.${profile}"[^>]*>\\s*<svg[^>]*><use href="#icon-plus"`));
+    assert.match(heading, new RegExp(`#icon-plus"[\\s\\S]*?<button class="section-collapse-button"[^>]*data-section-toggle="${section}"`));
+  }
   assert.match(app, /function setSectionCollapsed\(id, collapsed\)/);
-  assert.match(css, /\.section-collapse-button \{[^}]*height: 27px/);
+  assert.match(css, /\.section-collapse-button, \.section-add-button \{[^}]*height: 27px/);
   assert.match(css, /\.section-collapse-button svg \{[^}]*transform: rotate\(-90deg\)[^}]*transition: transform/);
-  assert.match(css, /\[data-section-toggle\]\[aria-expanded="false"\] \.section-collapse-button svg \{ transform: rotate\(90deg\); \}/);
+  assert.match(css, /\.section-collapse-button\[aria-expanded="false"\] svg \{ transform: rotate\(90deg\); \}/);
   assert.match(app, /function sizeCompactSelect\(select\)/);
   assert.doesNotMatch(css, /\.compact-select\.is-expanded/);
   assert.doesNotMatch(app, /classList\.add\('is-expanded'\)/);
@@ -645,7 +661,13 @@ test('top notifications expose success and error states', async () => {
   const en = JSON.parse(await read(`${panelRoot}/locales/en.json`));
   assert.match(shell,
     /data-toast[\s\S]*data-toast-icon[\s\S]*data-toast-text/);
-  assert.match(app, /function toast\(message, kind = 'success'\)/);
+  assert.match(app, /function toast\(message, kind = 'success', duration = 5000, oneLine = false\)/);
+  assert.match(app, /connecting \? 0 : VPN_NOTICE_TIMEOUT/);
+  assert.match(app, /runtime\.connected \? runtime\.since : null/);
+  assert.equal(ru['dashboard.runtime_connecting'], 'Подключение к VPN');
+  assert.match(css, /\.toast-vpn-status \[data-toast-text\] \{ white-space: nowrap;/);
+  assert.equal(ru['server.connected_notice'], 'VPN подключён');
+  assert.equal(ru['dashboard.runtime_disconnected'], 'Отключен от VPN сети');
   assert.match(app,
     /success: '#icon-check', error: '#icon-close', info: '#icon-info'/);
   assert.match(app, /\}\[kind\] \?\? '#icon-info'/);
@@ -674,7 +696,9 @@ test('status hiding is presentational and client export actions are explicit', a
   assert.match(app, /setCountryLabel\(country, serverCountryCode\(item, state\.runtime\)\)/);
   assert.match(shell, /data-modal-country/);
   assert.match(shell, /data-server-control-country/);
-  assert.match(shell, /success-mark[\s\S]*data-client-result-title[\s\S]*edit-client-name/);
+  const clientResult = shell.split('class="client-result"')[1].split('</section>')[0];
+  assert.match(clientResult, /data-client-result-title[\s\S]*edit-client-name/);
+  assert.doesNotMatch(clientResult, /success-mark/);
   assert.match(css, /\.result-heading \{ display: grid; justify-items: center/);
   assert.match(shell, /output-actions[\s\S]*regenerate-client-config[\s\S]*copy-client-config/);
   assert.match(app, /case 'regenerate-client-config':\s*await openView\('confirm-regenerate'\)/);

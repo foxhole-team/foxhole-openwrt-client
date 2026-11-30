@@ -17,6 +17,10 @@
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 **简体中文**](README.zh.md) · [🇸🇦 العربية](README.ar.md)
@@ -60,15 +64,10 @@
 
 <a id="whats-new"></a>
 
-> **🆕 更新内容 - 1.0.20 Beta (FLASH r1 · RAM r2)**
+> **🆕 更新内容 - 1.0.21 Beta (FLASH r1 · RAM r2)**
 >
-> - 修复了一些界面小问题。
-> - 浅色和深色主题使用彩色狐狸标志，夜间主题使用黑白标志和控件。
-> - 浅色主题采用与 Android 应用相同的配色。三种主题的设置列表均使用统一的分隔线。
-> - 服务器编辑可取消，路由规则可在保存前测试。PIN 输入错误时仅输入圆点变红。
-> - 关于页面以表格显示程序信息。字体设置位于主题上方，对话框可通过标题栏关闭。
-> - 仅在滚动时模糊顶栏背景。深色主题采用 FoxHole VPN 的配色，原有黑色配色更名为“夜间”。
-> - 前端优化。
+> - 新增家庭 VPN 服务器软件包。
+> - 修复安装和连接中的小问题。
 
 <a id="quickstart"></a>
 

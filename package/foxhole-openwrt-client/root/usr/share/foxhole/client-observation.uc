@@ -46,19 +46,33 @@ export function stats_config(index, secret) {
 	return { listen: '127.0.0.1:' + (901 + index), secret };
 };
 
-export function online_map(raw, ids, legacy) {
+function stats_map(raw, ids, legacy, normalize) {
 	if (type(raw) != 'string' || !length(raw) || length(raw) > 8192 ||
 	    type(ids) != 'array' || length(ids) > 32) return null;
 	let value;
 	try { value = json(raw); } catch (_) { return null; }
 	if (type(value) != 'object' || length(keys(value)) > length(ids) + length(keys(legacy || {}))) return null;
 	let result = {};
-	for (let id, count in value) {
-		if (type(count) != 'int' || count < 0 || count > 0x7fffffff) return null;
-		if (index(ids, id) >= 0) result[id] = count;
+	for (let id, stats in value) {
+		let entry = normalize(stats);
+		if (entry == null) return null;
+		if (index(ids, id) >= 0) result[id] = entry;
 		else if (!exists(legacy || {}, id)) return null;
 	}
 	return result;
+};
+
+export function online_map(raw, ids, legacy) {
+	return stats_map(raw, ids, legacy, count =>
+		type(count) == 'int' && count >= 0 && count <= 0x7fffffff ? count : null);
+};
+
+export function traffic_map(raw, ids, legacy) {
+	return stats_map(raw, ids, legacy, stats => {
+		if (type(stats) != 'object' || type(stats.tx) != 'int' || stats.tx < 0 ||
+		    type(stats.rx) != 'int' || stats.rx < 0) return null;
+		return { received: stats.tx, sent: stats.rx };
+	});
 };
 
 export function online(value, id) {

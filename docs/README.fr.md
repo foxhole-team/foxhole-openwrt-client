@@ -17,6 +17,10 @@ Chaque protocole choisi utilise un module client distinct dans une installation 
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 **Français**](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 简体中文](README.zh.md) · [🇸🇦 العربية](README.ar.md)
@@ -60,15 +64,10 @@ Chaque protocole choisi utilise un module client distinct dans une installation 
 
 <a id="whats-new"></a>
 
-> **🆕 Nouveautés - 1.0.20 Beta (FLASH r1 · RAM r2)**
+> **🆕 Nouveautés - 1.0.21 Beta (FLASH r1 · RAM r2)**
 >
-> - Correction de bugs mineurs dans l’interface.
-> - Le renard est en couleur dans les thèmes clair et sombre. Le thème Nuit utilise un logo et des commandes monochromes.
-> - Le thème clair reprend les couleurs des applications Android. Les trois thèmes utilisent les mêmes séparateurs dans les réglages.
-> - Les modifications du serveur peuvent être annulées et les règles vérifiées avant enregistrement. En cas de PIN incorrect, seuls les points deviennent rouges.
-> - Les informations du programme sont présentées dans un tableau. La police apparaît au-dessus du thème. Les fenêtres se ferment depuis leur en-tête.
-> - L’arrière-plan de la barre supérieure devient flou uniquement pendant le défilement. Le thème sombre reprend les couleurs de FoxHole VPN et la palette noire s’appelle désormais Nuit.
-> - Optimisation de l’interface web.
+> - Ajout d’un paquet pour le serveur VPN domestique.
+> - Correction de problèmes mineurs d’installation et de connexion.
 
 <a id="quickstart"></a>
 

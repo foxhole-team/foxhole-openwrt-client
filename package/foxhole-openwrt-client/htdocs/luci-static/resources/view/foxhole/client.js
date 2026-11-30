@@ -46,6 +46,7 @@ const parameters = {
 	'client.update': ['token', 'revision', 'id', 'name'],
 	'client.access': ['token', 'revision', 'id', 'allowLan'],
 	'client.get': ['token', 'id'],
+	'client.status': ['token', 'includeTraffic'],
 	'client.delete': ['token', 'revision', 'id'],
 	'pin.change': ['token', 'newPin', 'licenseAccepted', 'licenseVersion', 'initialAutoUpdateEnabled'],
 	'device.resolve': ['token', 'address'],
@@ -92,7 +93,7 @@ function panelMetadata() {
 		['meta', 'meta[name="apple-mobile-web-app-title"]', { name: 'apple-mobile-web-app-title', content: 'FOXHOLE OPENWRT' }],
 		['link', 'link[rel="icon"]', { rel: 'icon', href: L.resource('foxhole/assets/foxhole-32.png'), type: 'image/png', sizes: '32x32' }],
 		['link', 'link[rel="apple-touch-icon"]', { rel: 'apple-touch-icon', href: L.resource('foxhole/assets/foxhole-180.png'), sizes: '180x180' }],
-		['link', 'link[rel="manifest"]', { rel: 'manifest', href: L.resource('foxhole/manifest.json') + '?v=1.0.20-r1-ui23' }]
+		['link', 'link[rel="manifest"]', { rel: 'manifest', href: L.resource('foxhole/manifest.json') + '?v=1.0.21-r1-ui32' }]
 	]) {
 		const existing = document.querySelector(selector);
 		const node = existing || document.createElement(tag);
@@ -120,10 +121,17 @@ return view.extend({
 	},
 
 	render: function() {
+		if (window.location.protocol === 'http:') {
+			const url = new URL(window.location.href);
+			url.protocol = 'https:';
+			url.port = '';
+			window.location.replace(url.href);
+			return E('div');
+		}
 		this._foxholeRestoreMetadata = panelMetadata();
 		const frame = E('iframe', {
 			'class': 'foxhole-luci-frame',
-			'src': L.resource('foxhole/shell.html') + '?v=1.0.20-r1-ui23',
+			'src': L.resource('foxhole/shell.html') + '?v=1.0.21-r1-ui32',
 			'title': 'FOXHOLE OPENWRT',
 			'referrerpolicy': 'no-referrer',
 			'loading': 'eager',
@@ -149,6 +157,8 @@ return view.extend({
 			const message = event.data;
 			let response;
 			try {
+				if (window.location.protocol !== 'https:')
+					throw { code: 'tls_required' };
 				const payload = message.payload || {};
 				const values = parameters[message.action].map(key => payload[key]);
 				const result = await methods[message.action](...values);

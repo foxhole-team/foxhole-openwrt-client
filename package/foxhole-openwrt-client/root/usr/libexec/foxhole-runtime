@@ -309,12 +309,13 @@ function policy_files(state, emergency, connected) {
 		country4: countries.v4,
 		country6: countries.v6
 	});
-	let dns = runtime.dnsmasq_config(sites, games?.latency);
+	let tunnelDns = connected == true && dnsViaTunnel;
+	let dns = runtime.dnsmasq_config(sites, games?.latency, tunnelDns);
 	write_file(POLICY_PATH, nft, 0o600);
 	write_file(DNSMASQ_PATH, dns, 0o640);
 	command([NFT, '-c', '-f', POLICY_PATH], 15000,
 		'policy_invalid');
-	return { sites: length(sites) + length(games?.latency || []) };
+	return { configureDns: tunnelDns || length(sites) > 0 || length(games?.latency || []) > 0 };
 };
 
 function probe() {
@@ -383,8 +384,8 @@ function proof_routes(connected) {
 	run_ip(commands.rule6, 'route_apply_failed');
 };
 
-function configure_dns(sites) {
-	let action = sites ? 'setup' : 'cleanup';
+function configure_dns(enabled) {
+	let action = enabled ? 'setup' : 'cleanup';
 	command([ DNS_HELPER, action ], 20000, 'dnsmasq_apply_failed');
 };
 
@@ -399,7 +400,7 @@ function apply_policy(state, connected, emergency) {
 	command([ NFT, '-f', POLICY_PATH ], 15000,
 		'policy_apply_failed');
 	apply_routes(connected);
-	configure_dns(policy.sites);
+	configure_dns(policy.configureDns);
 };
 
 function prepare() {

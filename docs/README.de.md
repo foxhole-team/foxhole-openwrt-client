@@ -17,6 +17,10 @@ Kompakte Installationen verwenden ein eigenes Clientmodul je ausgewähltem Proto
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 **Deutsch**](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 简体中文](README.zh.md) · [🇸🇦 العربية](README.ar.md)
@@ -60,15 +64,10 @@ Kompakte Installationen verwenden ein eigenes Clientmodul je ausgewähltem Proto
 
 <a id="whats-new"></a>
 
-> **🆕 Neuigkeiten - 1.0.20 Beta (FLASH r1 · RAM r2)**
+> **🆕 Neuigkeiten - 1.0.21 Beta (FLASH r1 · RAM r2)**
 >
-> - Kleine Fehler in der Benutzeroberfläche behoben.
-> - Das helle und das dunkle Design zeigen den Fuchs in Farbe. Im Nachtdesign sind Logo und Bedienelemente schwarzweiß.
-> - Das helle Design verwendet die Farben der Android-Apps. Die Trennlinien in den Einstellungen sind in allen drei Designs einheitlich.
-> - Serveränderungen lassen sich verwerfen und Routingregeln vor dem Speichern prüfen. Bei falscher PIN werden nur die Eingabepunkte rot.
-> - Die Programminformationen stehen in einer Tabelle. Die Schriftwahl steht über dem Design. Dialoge lassen sich über die Titelleiste schließen.
-> - Der Hintergrund der Kopfzeile wird nur beim Scrollen weichgezeichnet. „Dunkel“ verwendet die Farben von FoxHole VPN, die schwarze Palette heißt jetzt „Nacht“.
-> - Frontend optimiert.
+> - Paket für den Heim-VPN-Server hinzugefügt.
+> - Kleinere Installations- und Verbindungsfehler behoben.
 
 <a id="quickstart"></a>
 

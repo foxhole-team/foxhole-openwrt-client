@@ -48,14 +48,15 @@ export function latest(directory) {
  if(fs.lstat(path) ||
   system(['/usr/libexec/foxhole-core-update-hint',path],25000)!=0)
   guard.fail('RELEASE_UNAVAILABLE');
- return guard.release_tag(native.decode(native.public_raw(path,1048576)));
+ let release=native.decode(native.public_raw(path,1048576));
+ guard.release_tag(release);return release;
 };
 export function network_unreachable() {
  let result=capture.capture('probe',[ram_model.core_release_api],32,6000);
  return ram_model.network_unreachable(result.code,result.stderr);
 };
-function metadata_asset(url,maximum,provided,index) {
- if(provided==null)return native.fetch(url,maximum);
+function metadata_asset(url,maximum,provided,index,release) {
+ if(provided==null)return release?native.release_asset('foxhole-core',release,fs.basename(url),maximum):native.fetch(url,maximum);
  let path=index?provided.index:provided.archive;
  let role=index?'catalog-index':'catalog-apk';
  if(type(path)!='string' ||
@@ -64,11 +65,11 @@ function metadata_asset(url,maximum,provided,index) {
   guard.fail('PACKAGE_VERIFICATION_FAILED');
  native.public_raw(path,maximum);return path;
 };
-export function verify_catalog(tag,directory,keys,active_version,previous,provided) {
+export function verify_catalog(tag,directory,keys,active_version,previous,provided,release) {
  if(!match(tag||'',/^v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$/))
   guard.fail('RELEASE_UNAVAILABLE');
  store.directory(directory);
- let index=metadata_asset(ORIGIN+tag+'/core-catalog.adb',1048576,provided,true);
+ let index=metadata_asset(ORIGIN+tag+'/core-catalog.adb',1048576,provided,true,release);
  packages.apk(['--keys-dir',keys,'verify',index]);
  let rows=native.decode(packages.apk(['adbdump','--format','json',index])).packages;
  if(type(rows)!='array' || length(rows)!=1)guard.fail('PACKAGE_VERIFICATION_FAILED');
@@ -82,7 +83,7 @@ export function verify_catalog(tag,directory,keys,active_version,previous,provid
   guard.fail('PACKAGE_VERIFICATION_FAILED');
  let filename='foxcore-update-catalog-'+row.version+'.apk';
  capacity(18874368+4*row['file-size']+4*fs.lstat(index).size);
- let archive=metadata_asset(ORIGIN+tag+'/'+filename,row['file-size'],provided,false);
+ let archive=metadata_asset(ORIGIN+tag+'/'+filename,row['file-size'],provided,false,release);
  if(fs.lstat(archive)?.size!=row['file-size'])guard.fail('PACKAGE_VERIFICATION_FAILED');
  packages.apk(['--keys-dir',keys,'verify',archive]);
  let document=native.decode(packages.apk(['adbdump','--format','json',archive]));

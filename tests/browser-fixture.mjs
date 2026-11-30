@@ -177,5 +177,5 @@ createServer(async (req, res) => {
     res.writeHead(404).end();
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log(`Isolated UI fixture: http://127.0.0.1:${port}/foxhole.html`);
+  console.log(`Isolated UI fixture: http://127.0.0.1:${port}/luci-static/resources/foxhole/shell.html`);
 });

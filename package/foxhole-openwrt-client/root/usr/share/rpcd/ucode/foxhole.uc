@@ -1541,7 +1541,7 @@ function online_ready(connection, flags, deadline) {
 	return length(ready || []) == 1 && (ready[0][1] & flags) != 0;
 };
 
-function read_online(listener, ids, legacy) {
+function read_online(listener, ids, legacy, traffic) {
 	let connection = null;
 	let read = () => {
 		let port = match(listener.listen || '', /^127\.0\.0\.1:90([1-5])$/);
@@ -1553,7 +1553,7 @@ function read_online(listener, ids, legacy) {
 		connection = socket.connect({ family: socket.AF_INET,
 			address: '127.0.0.1', port: 900 + int(port[1]) }, null, null, 500);
 		if (!connection) return null;
-		let request = 'GET /online HTTP/1.0\r\nHost: ' + listener.listen +
+		let request = 'GET /' + (traffic ? 'traffic' : 'online') + ' HTTP/1.0\r\nHost: ' + listener.listen +
 			'\r\nConnection: close\r\nAuthorization: ' + listener.secret + '\r\n\r\n';
 		let offset = 0;
 		while (offset < length(request)) {
@@ -1571,7 +1571,8 @@ function read_online(listener, ids, legacy) {
 			raw += part;
 			if (length(raw) > 10240) return null;
 		}
-		return observation.online_map(observation.http_body(raw), ids, legacy);
+		let body = observation.http_body(raw);
+		return traffic ? observation.traffic_map(body, ids, legacy) : observation.online_map(body, ids, legacy);
 	};
 	let result = null;
 	try { result = read(); } catch (_) {}
@@ -1632,8 +1633,13 @@ function client_status(request) {
 			} catch (_) { return unknown(); }
 			let managed = shared ? ids : [id];
 			let values = read_online(listener, managed, legacy);
-			for (let row in rows)
-				if (index(managed, row.id) >= 0) row.online = observation.online(values, row.id);
+			let counters = values != null && request.args.includeTraffic == true
+				? read_online(listener, managed, legacy, true) : null;
+			for (let row in rows) {
+				if (index(managed, row.id) < 0) continue;
+				row.online = observation.online(values, row.id);
+				if (counters != null) row.traffic = counters[row.id] || { received: 0, sent: 0 };
+			}
 		}
 		try { if (store.read(directory + '/generation', 128) != generation) return unknown(); }
 		catch (_) { return unknown(); }
@@ -1844,7 +1850,7 @@ const methods = {
 	'engines.apply': { args: { token: '', planId: '', planSha256: '', expectedRevision: 0, confirmed: false },
 		call: request => call('engines.apply', request, engines_apply) },
 	'engines.job': { args: { token: '', jobId: '' }, call: request => call('engines.job', request, engines_job) },
-	'client.status': { args: { token: '' }, call: request => call('client.status', request, client_status) },
+	'client.status': { args: { token: '', includeTraffic: false }, call: request => call('client.status', request, client_status) },
 	'package.status': { args: {}, call: request => call('package.status', request, package_status) },
 	'setup.reset': { args: { token: '', revision: 0, confirm: false }, call: request => call('setup.reset', request, setup_reset) },
 	'phone.resolve': { args: { token: '', address: '', _peerAddress: '', host: '' },

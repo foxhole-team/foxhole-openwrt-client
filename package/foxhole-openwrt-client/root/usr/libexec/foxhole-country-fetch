@@ -29,22 +29,14 @@ directory=/tmp/foxhole/countries
 [ ! -L "$directory" ] && [ "$(file_info '%u:%a' "$directory")" = 0:700 ] || exit 1
 [ ! -e "$path" ] && [ ! -L "$path" ] || exit 1
 stage=$(mktemp -d "$directory/.download.XXXXXX")
-download=''
 cleanup() {
- if [ -n "$download" ]; then kill "$download" 2>/dev/null || true; wait "$download" 2>/dev/null || true; fi
  rm -rf "$stage"
 }
-trap cleanup EXIT HUP INT TERM
-mkfifo -m 600 "$stage/stream"
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 url="https://raw.githubusercontent.com/ipverse/country-ip-blocks/master/country/$code/aggregated.json"
-uclient-fetch -q -Y off -T 12 -O "$stage/stream" "$url" &
-download=$!
-head -c 16777217 < "$stage/stream" > "$stage/data"
-set +e
-wait "$download"
-status=$?
-download=''
-set -e
+# BusyBox ash measures this limit in 512-byte blocks.
+( ulimit -f 32768 && exec uclient-fetch -q -Y off -T 12 -O "$stage/data" "$url" )
 bytes=$(wc -c < "$stage/data")
-[ "$status" = 0 ] && [ "$bytes" -ge 2 ] && [ "$bytes" -le 16777216 ] || exit 1
+[ "$bytes" -ge 2 ] && [ "$bytes" -le 16777216 ] || exit 1
 ln -T "$stage/data" "$path"

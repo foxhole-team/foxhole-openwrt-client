@@ -165,8 +165,10 @@ export function game_targets() {
   latency: value.epicFortnite.latencyHosts };
 };
 
-export function dnsmasq_config(sites, game_latency) {
+export function dnsmasq_config(sites, game_latency, tunnel_dns) {
 	let lines = [ '# Managed by FoxHole.' ];
+	// WAN resolvers may only answer queries from the ISP network.
+	if (tunnel_dns) push(lines, 'no-resolv', 'server=1.1.1.1', 'server=9.9.9.9');
 	for (let item in sites || []) {
 		let pattern = item.pattern;
 		if (match(pattern, /[?]/) ||

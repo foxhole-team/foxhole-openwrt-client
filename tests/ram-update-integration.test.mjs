@@ -81,10 +81,9 @@ test('device RPC wire fields, HTTPS and access scopes match the shared controlle
     'updates.deviceChunk': ['token', 'cohortKind', 'assetId', 'uploadId', 'offset', 'dataBase64', 'chunkSha256'],
     'updates.deviceStatus': ['token', 'cohortKind', 'assetId', 'uploadId'], 'updates.deviceFinish': ['token', 'cohortKind', 'assetId', 'uploadId']
   };
-  const tls = gateway.slice(gateway.indexOf('pairing.requires_tls'));
   const acl = JSON.parse(await read(`${packageRoot}/root/usr/share/rpcd/acl.d/luci-app-foxhole.json`))['luci-app-foxhole'];
   for (const [name, fields] of Object.entries(expected)) {
-    assert.deepEqual(Object.keys(methods[name].args), fields); assert.ok(tls.includes(`'${name}'`));
+    assert.deepEqual(Object.keys(methods[name].args), fields); assert.ok(gateway.includes(`'${name}'`));
     assert.ok(acl[name === 'updates.deviceStatus' ? 'read' : 'write'].ubus.foxhole.includes(name));
   }
   const rpc = await read(`${packageRoot}/root/usr/share/rpcd/ucode/foxhole.uc`);

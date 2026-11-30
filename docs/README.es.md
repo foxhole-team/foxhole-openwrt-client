@@ -17,6 +17,10 @@ Las instalaciones compactas usan un módulo cliente por protocolo seleccionado. 
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 **Español**](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 简体中文](README.zh.md) · [🇸🇦 العربية](README.ar.md)
@@ -60,15 +64,10 @@ Las instalaciones compactas usan un módulo cliente por protocolo seleccionado. 
 
 <a id="whats-new"></a>
 
-> **🆕 Novedades - 1.0.20 Beta (FLASH r1 · RAM r2)**
+> **🆕 Novedades - 1.0.21 Beta (FLASH r1 · RAM r2)**
 >
-> - Corrección de errores menores de la interfaz.
-> - El zorro aparece en color en los temas claro y oscuro. El tema Noche usa un logotipo y controles en blanco y negro.
-> - El tema claro usa la paleta de las aplicaciones Android. Los separadores de los ajustes son uniformes en los tres temas.
-> - Se pueden cancelar los cambios del servidor y probar las reglas antes de guardarlas. Un PIN incorrecto solo marca los puntos en rojo.
-> - La información del programa se muestra en una tabla. La fuente aparece encima del tema. Los diálogos se cierran desde la cabecera.
-> - El fondo de la barra superior se difumina solo al desplazarse. El tema oscuro usa los colores de FoxHole VPN y la paleta negra se llama Noche.
-> - Optimización de la interfaz web.
+> - Se añadió un paquete para el servidor VPN doméstico.
+> - Se corrigieron errores menores de instalación y conexión.
 
 <a id="quickstart"></a>
 

@@ -131,11 +131,14 @@ function view(t, call = async () => assert.fail('unexpected RPC')) {
   const root=element('section'), primary=element('button'), label=element('span'), use=element('use'), previous=globalThis.document;
   primary.querySelector=q=>q==='[data-i18n]'?label:use;
   Object.defineProperty(primary,'textContent',{get:()=>label.textContent});
-  globalThis.document={querySelector:q=>q==='[data-update-detail]'?root:q==='[data-update-primary]'?primary:null};
+  const footer=element('footer');footer.append(primary);
+  primary.before=node=>{node.remove=()=>{footer.children=footer.children.filter(item=>item!==node);};footer.children.unshift(node);};
+  globalThis.document={querySelector:q=>q==='[data-update-detail]'?root:q==='[data-update-primary]'?primary:
+    q==='[data-update-space]'?footer.children.find(node=>'updateSpace' in node.dataset):null};
   t.after(()=>{globalThis.document=previous;});
   const panel=new UpdatePanel({call, text:key=>key, element, icon:name=>element('svg','',name), scope:()=>1, error:()=>{}});
-  const nodes=()=>{const all=[];function walk(n){all.push(n);n.children.forEach(walk);}walk(root);walk(primary);return all;};
-  return {panel,nodes,root,primary};
+  const nodes=()=>{const all=[];function walk(n){all.push(n);n.children.forEach(walk);}walk(root);walk(footer);return all;};
+  return {panel,nodes,root,primary,footer};
 }
 const currentStatus = () => ({...status(),availability:'CURRENT',availableVersion:status().currentVersion});
 function automatic(state,progressPercent=32) {
@@ -217,6 +220,39 @@ test('session prefetch coalesces a status read and never reuses it for another r
  assert.ok(nodes().some(n=>n.className==='success-mark'),'verified status is shown while revalidating');
  assert.ok(nodes().filter(n=>n.tag==='button').every(n=>n.disabled));
  scope=2;finish(currentStatus());await next;assert.equal(panel.cached(),null);
+});
+test('each modal visit hides the cached version and rechecks before showing the result', async t=>{
+ const calls=[];let finish;
+ const {panel,nodes}=view(t,async action=>{
+  calls.push(action);
+  if(action==='updates.check')return new Promise(resolve=>{finish=resolve;});
+  return currentStatus();
+ });
+ for(let visit=1;visit<=2;visit++){
+  const open=panel.open(false,true);
+  await new Promise(setImmediate);
+  assert.ok(nodes().some(n=>n.className.includes('foxhole-loading')));
+  assert.ok(!nodes().some(n=>n.className==='success-mark'||n.tag==='dl'));
+  finish({...job(),operation:'CHECK',planId:null});
+  await open;
+  assert.ok(nodes().some(n=>n.className==='success-mark'));
+  assert.equal(calls.filter(name=>name==='updates.check').length,visit);
+  panel.close();
+ }
+});
+test('out of space appears once in an info card immediately above the update action', async t=>{
+ const {panel,nodes,primary,footer}=view(t,async action=>{
+  assert.equal(action,'updates.plan');
+  throw Object.assign(Error('update_no_space'),{code:'update_no_space'});
+ });
+ panel.current=status();panel.render();
+ await panel.install();
+ assert.equal(footer.children.at(-1),primary);
+ assert.deepEqual(footer.children[0].children.map(node=>node.textContent),['info','error.update_no_space']);
+ panel.current={...status(),availability:'CHECK_FAILED',failureReason:'NO_SPACE',availableVersion:null};
+ panel.render();
+ assert.equal(nodes().filter(node=>node.textContent==='error.update_no_space').length,1);
+ assert.equal(primary.dataset.action,'update-check');
 });
 test('background release check obeys opt-out, recency, suspension and busy gates and issues no apply',async t=>{
  for(const delta of [{},{enabled:false},{busy:true},{suspendedReason:'UNSUPPORTED_TARGET'},{recent:true}]){

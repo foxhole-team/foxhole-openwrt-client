@@ -17,6 +17,10 @@ OpenWrt ルーター向けの VPN プロファイル、ルーティングルー�
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 **日本語**](README.ja.md) · [🇨🇳 简体中文](README.zh.md) · [🇸🇦 العربية](README.ar.md)
@@ -60,15 +64,10 @@ OpenWrt ルーター向けの VPN プロファイル、ルーティングルー�
 
 <a id="whats-new"></a>
 
-> **🆕 新機能 - 1.0.20 Beta (FLASH r1 · RAM r2)**
+> **🆕 新機能 - 1.0.21 Beta (FLASH r1 · RAM r2)**
 >
-> - インターフェースの軽微な不具合を修正しました。
-> - ライトとダークではキツネをカラーで、ナイトではロゴと操作ボタンをモノクロで表示します。
-> - ライトテーマの配色を Android アプリと統一しました。設定項目の区切り線も、3 つのテーマすべてで統一しました。
-> - サーバーの編集を取り消せるようになり、ルールを保存前に検証できます。PIN が違う場合は入力欄の丸だけが赤くなります。
-> - プログラム情報を表にまとめ、フォント設定をテーマの上に配置しました。ダイアログはヘッダーの閉じるボタンで閉じられます。
-> - スクロール中だけ上部バーの背景がぼかされます。ダークテーマに FoxHole VPN の配色を採用し、黒の配色は「夜」に改名しました。
-> - フロントエンドの最適化。
+> - 自宅用 VPN サーバーのパッケージを追加しました。
+> - インストールと接続に関する軽微な不具合を修正しました。
 
 <a id="quickstart"></a>
 

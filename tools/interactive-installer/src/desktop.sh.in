@@ -1,0 +1,324 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Generated from tools/interactive-installer/src/desktop.sh.in. Requires Bash 3.2+ and OpenSSH.
+if [ -z "${BASH_VERSION:-}" ]; then
+  printf '%s\n' 'Run this installer with Bash.' >&2
+  exit 2
+fi
+set -euo pipefail
+umask 077
+
+lang=en host='' port=22 key='' storage=ask protocol=ask auto_update=ask check_only=0
+lang_arg='' no_color=0 work='' orange='' dim='' reset=''
+release='@@RELEASE@@'
+manifest_hash='@@MANIFEST_SHA256@@'
+installer_hash='@@INSTALLER_SHA256@@'
+license_hash='@@LICENSE_SHA256@@'
+
+text() { if [[ $lang == ru ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+line() { text "$1" "$2"; printf '\n'; }
+fail() { printf 'error: %s\n' "$1" >&2; exit 2; }
+cancel() { line 'Cancelled. No installation was requested.' 'Отменено. Установка не запрашивалась.'; exit 3; }
+cleanup() { [[ -z $work ]] || rm -rf -- "$work"; }
+prompt() {
+  text "$1" "$2"
+  answer=''
+  IFS= read -r answer || cancel
+}
+valid_ipv4() {
+  local octet pattern='^[0-9]{1,3}(\.[0-9]{1,3}){3}$'
+  local -a octets
+  [[ $1 =~ $pattern ]] || return 1
+  IFS=. read -r -a octets <<< "$1"
+  for octet in "${octets[@]}"; do
+    [[ $octet == 0 || $octet != 0* ]] || return 1
+    (( octet <= 255 )) || return 1
+  done
+  (( octets[0] > 0 && octets[0] != 127 && octets[0] < 224 ))
+}
+private_ipv4() {
+  valid_ipv4 "$1" || return 1
+  local -a octets
+  IFS=. read -r -a octets <<< "$1"
+  (( octets[0] == 10 || (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31) ||
+     (octets[0] == 192 && octets[1] == 168) ))
+}
+valid_port() { [[ $1 =~ ^[1-9][0-9]{0,4}$ ]] && (( $1 <= 65535 )); }
+usage() {
+  cat <<'HELP'
+FoxHole OpenWrt Installer
+Usage: bash foxhole-openwrt-interactive-install.sh [options]
+
+  --host IPV4             Select the router; otherwise discover LAN gateways
+  --port PORT             SSH port (default: 22)
+  --lang en|ru            Menu language (default: choose, English selected)
+  --key FILE              Use this SSH private key after the no-password attempt
+  --hy2|--vless|--wg|--all Select the protocol preset
+  --flash|--ram|--auto     Select storage; otherwise ask
+  --no-auto-update        Disable initial automatic updates
+  --check-only            Validate compatibility without installing packages
+  --no-color              Plain terminal output
+  --help                  Show this help
+
+Release override requires ALL THREE options together:
+  --release TAG --manifest-sha256 HASH --installer-sha256 HASH
+The release must retain the exact embedded license; rebuild for changed terms.
+The wizard always asks for license acceptance. There is no unattended mode.
+HELP
+}
+parse_args() {
+  local option value release_set=0 manifest_set=0 installer_set=0
+  local release_pattern='^v(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){2}(-r[1-9][0-9]{0,5})?$'
+  while (( $# > 0 )); do
+    case $1 in
+      --help|-h) usage; exit 0 ;;
+      --no-color) no_color=1; shift; continue ;;
+      --check-only) check_only=1; shift; continue ;;
+      --no-auto-update) auto_update=0; shift; continue ;;
+      --flash|--ram|--auto)
+        [[ $storage == ask ]] || fail 'Choose only one storage mode.'
+        storage=${1#--}; shift; continue ;;
+      --hy2|--vless|--wg|--all)
+        [[ $protocol == ask ]] || fail 'Choose only one protocol preset.'
+        protocol=${1#--}; shift; continue ;;
+    esac
+    option=${1%%=*}
+    case $option in --host|--port|--lang|--key|--release|--manifest-sha256|--installer-sha256) ;;
+      *) fail 'Unknown option. Run with --help.' ;; esac
+    if [[ $1 == *=* ]]; then value=${1#*=}; shift
+    else (( $# >= 2 )) || fail "Missing value for $option."; value=$2; shift 2; fi
+    [[ -n $value ]] || fail "Missing value for $option."
+    case $option in
+      --host) valid_ipv4 "$value" || fail 'Enter a valid router IPv4 address.'; host=$value ;;
+      --port) valid_port "$value" || fail 'SSH port must be between 1 and 65535.'; port=$value ;;
+      --lang) [[ $value == en || $value == ru ]] || fail 'Language must be en or ru.'; lang_arg=$value ;;
+      --key)
+        [[ $value != '~/'* ]] || value="$HOME/${value#\~/}"
+        [[ -f $value && -r $value ]] || fail 'The SSH private key must be a readable file.'
+        key=$value ;;
+      --release) release=$value; release_set=1 ;;
+      --manifest-sha256) manifest_hash=$value; manifest_set=1 ;;
+      --installer-sha256) installer_hash=$value; installer_set=1 ;;
+    esac
+  done
+  (( release_set + manifest_set + installer_set == 0 || release_set + manifest_set + installer_set == 3 )) ||
+    fail 'Release override requires the tag and both independently verified SHA-256 values.'
+  [[ $release =~ $release_pattern ]] || fail 'Invalid release tag.'
+  [[ $manifest_hash =~ ^[a-fA-F0-9]{64}$ && $installer_hash =~ ^[a-fA-F0-9]{64}$ && $license_hash =~ ^[a-f0-9]{64}$ ]] ||
+    fail 'Invalid embedded or supplied release hashes.'
+  manifest_hash=$(printf '%s' "$manifest_hash" | tr 'A-F' 'a-f')
+  installer_hash=$(printf '%s' "$installer_hash" | tr 'A-F' 'a-f')
+}
+banner() {
+  printf '\n%s' "$orange"
+  cat <<'LOGO'
+  _____ ___  __  __ _   _  ___  _     _____
+ |  ___/ _ \ \ \/ /| | | |/ _ \| |   | ____|
+ | |_ | | | | >  < | |_| | | | | |   |  _|
+ |  _|| |_| |/ /\ \|  _  | |_| | |___| |___
+ |_|   \___//_/  \_\_| |_|\___/|_____|_____|
+                 O P E N W R T
+                   INSTALLER
+LOGO
+  printf '%s%s  --------------------------------------------%s\n\n' "$reset" "$dim" "$reset"
+}
+show_license() {
+  if [[ $lang == ru ]]; then
+    cat <<'LICENSE_RU'
+@@LICENSE_RU@@
+LICENSE_RU
+  else
+    cat <<'LICENSE_EN'
+@@LICENSE_EN@@
+LICENSE_EN
+  fi
+  printf '\n'
+}
+choose_language() {
+  if [[ -n $lang_arg ]]; then lang=$lang_arg; return; fi
+  printf '\nChoose language: [1] English (default)  [2] Русский\n'
+  while :; do
+    prompt 'Choice [1]: ' 'Choice [1]: '
+    case $answer in ''|1|en|EN) lang=en; return ;; 2|ru|RU) lang=ru; return ;; esac
+    printf '%s\n' 'Enter 1 or 2.'
+  done
+}
+accept_license() {
+  line '[1/6] License agreement' '[1/6] Лицензионное соглашение'
+  printf '\n'
+  show_license
+  prompt 'Accept the license agreement? [y/N] ' 'Принимаете лицензионное соглашение? [y/N] '
+  case $answer in y|Y|yes|YES|Yes|д|Д|да|ДА|Да) ;; *) cancel ;; esac
+  printf '\n'
+}
+gateways() {
+  local system routes candidate
+  local -a fields
+  system=$(uname -s)
+  case $system in
+    Darwin) routes=$(route -n get -inet default 2>/dev/null) || routes='' ;;
+    Linux) routes=$(ip -4 route show default 2>/dev/null) || routes='' ;;
+    *) routes='' ;;
+  esac
+  while IFS=$' \t\r' read -r -a fields; do
+    candidate=''
+    case $system in
+      Darwin) [[ ${fields[0]-} != gateway: ]] || candidate=${fields[1]-} ;;
+      Linux) [[ ${fields[0]-} != default || ${fields[1]-} != via ]] || candidate=${fields[2]-} ;;
+    esac
+    private_ipv4 "$candidate" && printf '%s\n' "$candidate" || :
+  done <<< "$routes"
+  printf '%s\n' '192.168.1.1'
+}
+choose_router() {
+  [[ -z $host ]] || return 0
+  local candidate duplicate existing choice
+  local -a candidates found
+  candidates=(); found=()
+  line '[2/6] Looking for SSH on local router gateways...' '[2/6] Поиск SSH на локальных шлюзах...'
+  while IFS= read -r candidate; do
+    duplicate=0
+    for existing in ${candidates[@]+"${candidates[@]}"}; do [[ $existing != "$candidate" ]] || duplicate=1; done
+    (( duplicate == 0 )) || continue
+    (( ${#candidates[@]} < 8 )) || break
+    candidates[${#candidates[@]}]=$candidate
+    printf '  %s:%s ... ' "$candidate" "$port"
+    # Discovery never authenticates and never adds keys to known_hosts.
+    if ssh-keyscan -T 2 -t ed25519,ecdsa,rsa -p "$port" "$candidate" > "$work/scan" 2>/dev/null && [[ -s $work/scan ]]; then
+      line 'SSH available' 'SSH доступен'
+      found[${#found[@]}]=$candidate
+    else line 'unavailable' 'недоступен'; fi
+  done < <(gateways)
+  printf '\n'
+  if (( ${#found[@]} > 0 )); then
+    line 'Select the router (OpenWrt will be verified after login):' 'Выберите роутер (OpenWrt проверим после входа):'
+    for (( choice=0; choice<${#found[@]}; choice++ )); do printf '  [%s] %s\n' "$((choice + 1))" "${found[choice]}"; done
+    line '  [m] Enter address manually' '  [m] Указать адрес вручную'
+    while :; do
+      prompt 'Router [1]: ' 'Роутер [1]: '
+      choice=${answer:-1}
+      [[ $choice != m && $choice != M ]] || break
+      if [[ $choice =~ ^[1-8]$ ]] && (( choice <= ${#found[@]} )); then host=${found[choice-1]}; return; fi
+      line 'Choose a listed number or m.' 'Введите номер из списка или m.'
+    done
+  else line 'No SSH gateway found. Enter the router address.' 'SSH на шлюзах не найден. Введите адрес роутера.'; fi
+  while :; do
+    prompt 'Router IPv4 [192.168.1.1]: ' 'IPv4 роутера [192.168.1.1]: '
+    host=${answer:-192.168.1.1}
+    valid_ipv4 "$host" && break
+    line 'Enter a valid IPv4 address.' 'Введите корректный IPv4-адрес.'
+  done
+  while :; do
+    prompt "SSH port [$port]: " "Порт SSH [$port]: "
+    value=${answer:-$port}
+    if valid_port "$value"; then port=$value; break; fi
+    line 'Enter a port from 1 to 65535.' 'Введите порт от 1 до 65535.'
+  done
+}
+build_remote() {
+  local router_script header encoded
+  read -r -d '' router_script <<'FH_ROUTER_SCRIPT' || :
+@@ROUTER_SCRIPT@@
+FH_ROUTER_SCRIPT
+  # Every interpolated header value is an enum, hash, validated tag, or IPv4.
+  printf -v header "FH_LANG='%s'\nFH_ACCEPTED='1'\nFH_RELEASE='%s'\nFH_MANIFEST_SHA256='%s'\nFH_INSTALLER_SHA256='%s'\nFH_LICENSE_SHA256='%s'\nFH_STORAGE='%s'\nFH_PROTOCOL='%s'\nFH_AUTO_UPDATE='%s'\nFH_CHECK_ONLY='%s'\nFH_HOST='%s'\nFH_NO_COLOR='%s'\n" \
+    "$lang" "$release" "$manifest_hash" "$installer_hash" "$license_hash" "$storage" "$protocol" "$auto_update" "$check_only" "$host" "$no_color"
+  encoded=$(printf '%s%s\n' "$header" "$router_script" | base64 | tr -d '\r\n')
+  [[ $encoded =~ ^[A-Za-z0-9+/=]+$ ]] || fail 'Unable to encode the router session.'
+  remote="umask 077; p=\$(mktemp /tmp/foxhole-wizard.XXXXXX) || exit 2; trap 'rm -f \$p' EXIT; printf %s $encoded | base64 -d >\$p || exit 2; sh \$p; exit \$?"
+}
+run_ssh() {
+  : > "$work/ssh.log"
+  ssh_status=0
+  # Isolate this numeric-address, root-only session from personal ProxyCommand,
+  # IdentityFile and RemoteCommand rules. Standard known_hosts remains in use.
+  LC_ALL=C SSH_ASKPASS_REQUIRE=never ssh -F /dev/null -E "$work/ssh.log" -tt -p "$port" \
+    -o ConnectTimeout=8 -o ConnectionAttempts=1 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+    -o ClearAllForwardings=yes -o ForwardAgent=no -o ForwardX11=no -o PermitLocalCommand=no \
+    -o ControlMaster=no -o ControlPath=none -o IdentitiesOnly=yes \
+    "$@" -- "root@$host" "$remote" || ssh_status=$?
+}
+auth_failed() {
+  # Only an explicit authentication denial permits another credential method.
+  # A changed/refused host key, timeout, algorithm mismatch or lost connection stops.
+  if LC_ALL=C grep -Eiq 'REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed|host key.*changed|Failed to add the host|no matching host key|Connection timed out|Connection refused|No route to host|Network is unreachable' "$work/ssh.log"; then
+    return 1
+  fi
+  LC_ALL=C grep -Eq 'Permission denied \([a-zA-Z0-9, -]+\)|Too many authentication failures|No more authentication methods' "$work/ssh.log"
+}
+ssh_result() {
+  if (( ssh_status != 255 )); then exit "$ssh_status"; fi
+  cat "$work/ssh.log" >&2
+  fail "$(text 'SSH connection failed. Review the message above.' 'Не удалось подключиться по SSH. Проверьте сообщение выше.')"
+}
+connect_router() {
+  printf '\n%s  root@%s  |  SSH %s  |  %s%s\n' "$orange" "$host" "$port" "$release" "$reset"
+  line '[2/6] Trying root without a password...' '[2/6] Пробуем root без пароля...'
+  line 'On first connection, confirm the router SSH fingerprint.' 'При первом подключении подтвердите отпечаток SSH-ключа роутера.'
+  run_ssh -o StrictHostKeyChecking=ask -o BatchMode=no -o PreferredAuthentications=none \
+    -o PubkeyAuthentication=no -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o NumberOfPasswordPrompts=0
+  (( ssh_status == 255 )) || ssh_result
+  auth_failed || ssh_result
+  if [[ -z $key ]]; then
+    printf '\n'
+    line 'Authentication: [1] Root password  [2] Private key  [0] Cancel' 'Вход: [1] Пароль root  [2] Закрытый ключ  [0] Отмена'
+    while :; do
+      prompt 'Choice [1]: ' 'Выбор [1]: '
+      case $answer in
+        ''|1) break ;;
+        2)
+          prompt 'Private-key file: ' 'Файл закрытого ключа: '
+          key=$answer
+          [[ $key != '~/'* ]] || key="$HOME/${key#\~/}"
+          [[ -n $key && -f $key && -r $key ]] || fail "$(text 'The key must be a readable file.' 'Ключ должен быть доступным для чтения файлом.')"
+          break ;;
+        0|q|Q) cancel ;;
+        *) line 'Enter 1, 2 or 0.' 'Введите 1, 2 или 0.' ;;
+      esac
+    done
+  fi
+  if [[ -z $key ]]; then
+    line 'Enter the router root password in the OpenSSH prompt; input is hidden.' 'Введите пароль root роутера в запросе OpenSSH; ввод скрыт.'
+    run_ssh -o StrictHostKeyChecking=yes -o BatchMode=no -o PreferredAuthentications=password,keyboard-interactive \
+      -o PubkeyAuthentication=no -o PasswordAuthentication=yes -o KbdInteractiveAuthentication=yes \
+      -o IdentityAgent=none -o NumberOfPasswordPrompts=1
+    (( ssh_status == 255 )) || ssh_result
+    auth_failed || ssh_result
+    line 'Password login was not accepted. You can use an SSH private key.' 'Вход по паролю отклонён. Можно использовать закрытый SSH-ключ.'
+    prompt 'Private-key file (Enter to cancel): ' 'Файл закрытого ключа (Enter — отмена): '
+    key=$answer
+    [[ -n $key ]] || cancel
+    [[ $key != '~/'* ]] || key="$HOME/${key#\~/}"
+    [[ -f $key && -r $key ]] || fail "$(text 'The key must be a readable file.' 'Ключ должен быть доступным для чтения файлом.')"
+  fi
+  line 'OpenSSH will ask for the key passphrase if needed.' 'OpenSSH запросит пароль ключа, если он задан.'
+  run_ssh -o StrictHostKeyChecking=yes -o BatchMode=no -o PreferredAuthentications=publickey \
+    -o PubkeyAuthentication=yes -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o IdentityAgent=none -i "$key"
+  ssh_result
+}
+main() {
+  parse_args "$@"
+  if [[ -n ${NO_COLOR+x} || ${TERM:-dumb} == dumb ]]; then no_color=1; fi
+  if [[ $no_color == 0 && -z ${NO_COLOR+x} && ${TERM:-dumb} != dumb && -t 1 ]]; then
+    orange=$'\033[38;5;208m'; dim=$'\033[2m'; reset=$'\033[0m'
+  fi
+  # main() has been parsed completely before stdin is reopened for piped launchers.
+  [[ -t 1 ]] || fail 'Run the installer in an interactive terminal.'
+  if [[ ! -t 0 ]]; then
+    if [[ -r /dev/tty ]] && ( : < /dev/tty ) 2>/dev/null; then exec < /dev/tty
+    else fail 'An interactive terminal is required for license and SSH prompts.'; fi
+  fi
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  choose_language
+  banner
+  accept_license
+  for command in ssh base64; do command -v "$command" >/dev/null || fail "$command is required."; done
+  [[ -n $host ]] || command -v ssh-keyscan >/dev/null || fail 'ssh-keyscan is required for discovery; use --host to skip it.'
+  work=$(mktemp -d "${TMPDIR:-/tmp}/foxhole-wizard.XXXXXX") || fail 'Unable to create a private temporary directory.'
+  choose_router
+  build_remote
+  connect_router
+}
+main "$@"

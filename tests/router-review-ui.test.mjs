@@ -53,7 +53,7 @@ test('status heading is keyboard-clickable and independent from its range select
   const html=await read(`${panelRoot}/shell.html`);
   assert.ok(/<button[^>]*data-status-heading[^>]*data-action="toggle-section"/.test(html));
   const app=await read(`${panelRoot}/app.js`);
-  assert.match(functionBody(app,'setSectionCollapsed'),/data-status-heading/);
+  assert.match(functionBody(app,'setSectionCollapsed'),/data-section-id/);
 });
 
 test('stale chart samples do not remain displayed as current CPU or memory', () => {

@@ -109,6 +109,15 @@ test('scheduled fetch fixes the validated IPv4 and transmits the URL only over T
 });
 
 
+test('public DNS uses the resolver certificate hostname with the fixed IPv4 destination', () => {
+  const helper = readFileSync(new URL('usr/libexec/foxhole-provider-resolve', root), 'utf8');
+  assert.match(helper, /resolver=cloudflare-dns\.com/);
+  assert.match(helper, /-verify_return_error -verify_hostname "\$resolver"/);
+  assert.match(helper, /-servername "\$resolver"/);
+  assert.match(helper, /-connect 1\.1\.1\.1:443/);
+  assert.doesNotMatch(helper, /https:\/\/1\.1\.1\.1/);
+});
+
 test('installed VLESS and WireGuard use native admission and protocol-scoped matching', () => {
   const input = {
     vless: 'vless://synthetic@edge.example.test:443?security=tls#Selected%20Name',

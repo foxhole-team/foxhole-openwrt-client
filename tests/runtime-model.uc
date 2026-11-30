@@ -158,6 +158,15 @@ test('dnsmasq rules target separate VPN and direct sets', () => {
 	]), 'site_pattern_unsupported');
 });
 
+test('tunneled DNS replaces WAN-learned resolvers even without domain rules', () => {
+	let tunneled = runtime.dnsmasq_config([], [], true);
+	for (let option in ['no-resolv', 'server=1.1.1.1', 'server=9.9.9.9'])
+		truth(index(split(tunneled, '\n'), option) >= 0);
+	let direct = runtime.dnsmasq_config([], [], false);
+	truth(index(direct, 'no-resolv') < 0);
+	truth(index(direct, 'server=') < 0);
+});
+
 test('policy routes are marked for TUN or prohibit', () => {
 	let connected = runtime.route_commands(true);
 	let blocked = runtime.route_commands(false);

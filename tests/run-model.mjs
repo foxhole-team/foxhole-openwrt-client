@@ -122,7 +122,7 @@ try {
       if (source.split(socketMarker).length !== 2)
         throw new Error('Invalid socket observer fixture marker');
       source = source.replace(socketMarker, [
-        ['online_ready', 'connection, flags, deadline'], ['read_online', 'listener, ids, legacy']
+        ['online_ready', 'connection, flags, deadline'], ['read_online', 'listener, ids, legacy, traffic']
       ].map(([name, args]) => `function ${name}(${args}) ${functionBody(rpc, name)};`).join('\n'));
       const rebindMarker = '// The unchanged-generation metadata rebind is injected here.';
       const inboundSource = await readFile(resolve(root,

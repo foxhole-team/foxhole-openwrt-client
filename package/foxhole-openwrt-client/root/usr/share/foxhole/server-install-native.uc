@@ -314,8 +314,9 @@ function system_installed() {
  let file = fs.open(path,'re'), header = file ? file.read(4) : null;
  if (file) file.close();
  if (header != '\x7fELF') return null;
- let current = catalog(), architecture = registry.architecture();
- let entries = filter(current.value.entries,row => row.storage == 'FLASH' && row.architecture == architecture);
+ let current = catalog(), target = native.target();
+ let entries = filter(current.value.entries,row => row.storage == 'FLASH' &&
+  row.architecture == target.architecture && row.target == target.target && row.openwrtRelease == target.release);
  if (length(entries) != 1) return null;
  let value = entries[0], row = filter(value.packages,item => item.name == value.server.name)[0];
  let installed = native.installed_identities()[row.name];

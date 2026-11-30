@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.21 Beta (FLASH r1 · RAM r2)
+
+- Added a package for Home VPN Server.
+- Fixed minor installation and connection issues.
+- Fixed a stall when country routing data fails to download.
+- Bound Home VPN Server installation assets to the patch release and the exact OpenWrt firmware version.
+- Required HTTPS for panel actions and fixed paired-device access on mobile.
+
 ## 1.0.20 Beta (FLASH r1 · RAM r2)
 
 - Minor interface bug fixes.

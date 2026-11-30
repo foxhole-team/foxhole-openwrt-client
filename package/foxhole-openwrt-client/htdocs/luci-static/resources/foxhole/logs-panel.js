@@ -118,7 +118,7 @@ export class LogsPanel {
     const value = this.value;
     root.querySelector('[data-log-summary]').textContent = this.text('logs.memory', {
       value: value.memAvailableKiB === null ? '—' : this.bytes(value.memAvailableKiB * 1024),
-      time: new Date(value.collectedAtUnixMs).toLocaleTimeString()
+      time: new Date(value.collectedAtUnixMs).toLocaleTimeString(document.documentElement?.lang)
     });
     root.querySelector('[data-log-runtime]').textContent = this.text('logs.runtime_state', { phase: value.runtime.phase ? this.text(`logs.phase_${value.runtime.phase}`) : '—' })
       + (value.runtime.error ? ` · ${this.text(`error.${value.runtime.error}`)}` : '');

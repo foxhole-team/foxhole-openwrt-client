@@ -12,9 +12,9 @@ export function sha(value) { return type(value) == 'string' && match(value, /^[a
 function integer(value, minimum, maximum) {
  return type(value) == 'int' && value >= minimum && value <= maximum;
 };
-function name(value) { return type(value) == 'string' && match(value, /^[A-Za-z0-9][A-Za-z0-9_.+-]{0,159}$/) != null; };
+function name(value) { return type(value) == 'string' && length(value) <= 160 && match(value, /^[A-Za-z0-9][A-Za-z0-9_.+-]*$/) != null; };
 function filename(value) { return name(value) && value != '.' && value != '..'; };
-function version(value) { return type(value) == 'string' && match(value, /^[0-9][A-Za-z0-9_.~+-]{0,159}$/) != null; };
+function version(value) { return type(value) == 'string' && length(value) <= 160 && match(value, /^[0-9][A-Za-z0-9_.~+-]*$/) != null; };
 function path(value) {
  return type(value) == 'string' && length(value) <= 240 &&
   match(value, /^(usr|etc|lib|bin|sbin)\/[A-Za-z0-9_+./@-]+$/) &&
@@ -124,11 +124,11 @@ export function entry(value) {
 export function catalog(value) {
  exact(value, ['schema', 'kind', 'entries']);
  if (type(value.schema) != 'int' || value.schema != 1 || value.kind != 'verified-server-install-catalog-v1' ||
-     type(value.entries) != 'array' || length(value.entries) > 4) fail();
+     type(value.entries) != 'array' || length(value.entries) > 8) fail();
  let seen = {};
  for (let row in value.entries) {
   entry(row);
-  let id = row.architecture + ':' + row.storage;
+  let id = row.target + ':' + row.architecture + ':' + row.openwrtRelease + ':' + row.storage;
   if (seen[id]) fail(); seen[id] = true;
  }
  return value;

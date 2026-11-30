@@ -19,6 +19,12 @@ test('only authenticated active-session counts produce online or offline', () =>
 	equal(observation.online(null, ID), null);
 	equal(observation.online(observation.online_map('{}', [ID]), ID), false);
 });
+test('traffic statistics preserve authenticated directions and reject invalid counters', () => {
+	equal(observation.traffic_map(sprintf('%J', { [ID]: { tx: 12, rx: 34 } }), [ID]),
+		{ [ID]: { received: 12, sent: 34 } });
+	equal(observation.traffic_map(sprintf('%J', { [ID]: { tx: -1, rx: 34 } }), [ID]), null);
+	equal(observation.traffic_map('{"foreign":{"tx":12,"rx":34}}', [ID]), null);
+});
 test('malformed foreign or oversized statistics remain unknown', () => {
 	for (let raw in ['', 'broken', '[]', '{"foreign":1}',
 	    '{"client-000000000001":true}', '{"client-000000000001":-1}',
@@ -54,9 +60,10 @@ function fixture_config_hash(id) {
 	let raw = records['/tmp/foxhole/inbound/' + id + '.json'];
 	return raw ? digest.sha256(raw) : null;
 };
-function fixture_read_online(listener, users, legacy) {
+function fixture_read_online(listener, users, legacy, traffic) {
 	read_count++;
 	if (change_generation) records['/tmp/foxhole/inbound/generation'] = 'changed';
+	if (traffic) return observation.traffic_map(sprintf('%J', { [ID]: { tx: 12, rx: 34 } }), users, legacy);
 	return observation.online_map(sprintf('%J', online_values), users, legacy);
 };
 // The authenticated observer implementation is injected here.
@@ -76,6 +83,14 @@ function reset() {
 	online_values = { [ID]: 1 }; read_count = 0; change_generation = false;
 };
 function observe() { return client_status({ args: { token: 'synthetic-session' } }); };
+test('optional traffic survives after the authenticated session disconnects', () => {
+	reset();
+	online_values = {};
+	let result = client_status({ args: { token: 'synthetic-session', includeTraffic: true } });
+	equal(result.clients, [{ id: ID, online: false, traffic: { received: 12, sent: 34 } },
+		{ id: OTHER, online: null }]);
+	equal(read_count, 2);
+});
 test('RPC status requires authentication and current runtime observation', () => {
 	reset(); let rejected = false;
 	try { client_status({ args: {} }); } catch (_) { rejected = true; }

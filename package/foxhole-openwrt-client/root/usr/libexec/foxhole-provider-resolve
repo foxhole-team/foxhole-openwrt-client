@@ -29,7 +29,33 @@ directory=${output%/output}
 [ ! -L /tmp/foxhole ] && [ "$(file_info '%u:%a' /tmp/foxhole)" = 0:700 ] || exit 1
 [ ! -L "$directory" ] && [ "$(file_info '%u:%a' "$directory")" = 0:700 ] || exit 1
 [ ! -e "$output" ] && [ ! -L "$output" ] || exit 1
-ulimit -f 16
-uclient-fetch -4 -q -Y off -T 4 --header='accept: application/dns-json' \
- -O "$output" "https://1.1.1.1/dns-query?name=$host&type=A" >/dev/null 2>&1
-[ "$(wc -c < "$output")" -le 8192 ] || exit 1
+wire=$(mktemp "$directory/.response.XXXXXX")
+trap 'rm -f "$wire"' EXIT
+ulimit -f 24
+resolver=cloudflare-dns.com
+printf 'GET /dns-query?name=%s&type=A HTTP/1.0\r\nHost: %s\r\nAccept: application/dns-json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n' \
+ "$host" "$resolver" | /usr/bin/openssl s_client -quiet \
+ -verify_return_error -verify_hostname "$resolver" -servername "$resolver" \
+ -CAfile /etc/ssl/certs/ca-certificates.crt -connect 1.1.1.1:443 > "$wire" 2>/dev/null
+
+set -C
+ucode -e '
+ import * as fs from "fs";
+ let raw=fs.readfile(ARGV[0],12289) || "", boundary=index(raw,"\r\n\r\n");
+ if (length(raw)>12288 || boundary<1 || boundary>4096) exit(1);
+ let headers=split(substr(raw,0,boundary),"\r\n"), body=substr(raw,boundary+4);
+ if (!match(headers[0],/^HTTP\/1\.[01] 200( |$)/) || !length(body) || length(body)>8192) exit(1);
+ let count=null;
+ for (let i=1;i<length(headers);i++) {
+  let field=match(headers[i],/^([A-Za-z0-9-]+):[ \t]*(.*)$/);
+  if (!field) exit(1);
+  let name=lc(field[1]), value=lc(trim(field[2]));
+  if (name=="transfer-encoding" || name=="content-encoding" && value!="identity") exit(1);
+  if (name=="content-length") {
+   if (count!=null || !match(value,/^[0-9]{1,5}$/)) exit(1);
+   count=int(value,10);
+  }
+ }
+ if (count!=null && count!=length(body)) exit(1);
+ print(body);
+' -- "$wire" > "$output"

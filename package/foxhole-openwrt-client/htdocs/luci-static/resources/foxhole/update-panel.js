@@ -34,6 +34,7 @@ export function updateStatus(v) {
       !(v.currentVersion === null || version(v.currentVersion)) || !(v.availableVersion === null || version(v.availableVersion)) ||
       !(v.lastCheckedAtUnixMs === null || integer(v.lastCheckedAtUnixMs)) || !failure(v.failureReason) ||
       !Array.isArray(v.installedModules) || v.installedModules.length > 3) invalid();
+  if ('baseSpaceBlocked' in v && typeof v.baseSpaceBlocked !== 'boolean') invalid();
   if ('coreAvailability' in v && !['UNKNOWN', 'CURRENT', 'AVAILABLE'].includes(v.coreAvailability) ||
       'coreCohortRelay' in v && ![0, 1].includes(v.coreCohortRelay) ||
       'coreCohortSha256' in v && v.coreCohortSha256 !== null && !sha(v.coreCohortSha256) ||
@@ -134,12 +135,12 @@ export class UpdatePanel {
     Object.assign(this, { call, text, element, icon, scope, error, confirmPlan });
     this.cache = null; this.statusRequest = null; this.warmedScope = null; this.recheck = null;
     this.sequence = 0; this.current = null; this.job = null;
-    this.pending = false; this.reading = false; this.uncertain = false; this.timer = null;
+    this.pending = false; this.reading = false; this.uncertain = false; this.noSpace = false; this.timer = null;
   }
   close() {
     this.sequence++; clearTimeout(this.timer);
     this.current = this.job = null;
-    this.pending = this.reading = this.uncertain = false;
+    this.pending = this.reading = this.uncertain = this.noSpace = false;
   }
   fresh(sequence, scope) { return sequence === this.sequence && scope === this.scope(); }
   cached() {
@@ -170,13 +171,33 @@ export class UpdatePanel {
       if (scope === this.scope() && accepted.operation === 'CHECK') await this.status();
     } catch { /* The check is optional; opening Updates can always read the current status. */ }
   }
-  async open(reportError = false) {
+  async open(reportError = false, checkRelease = false) {
     const sequence = ++this.sequence, scope = this.scope();
     clearTimeout(this.timer);
-    this.current = this.cached(); this.pending = false; this.reading = true; this.render();
+    if (checkRelease) {
+      this.current = this.job = null;
+      this.noSpace = this.uncertain = false;
+    } else {
+      this.current = this.cached();
+    }
+    this.pending = false; this.reading = true; this.render();
     try {
-      const value = await this.status();
+      let value = await this.status();
       if (!this.fresh(sequence, scope)) return;
+      if (checkRelease && value.supported && !value.busy && !value.activeOwnJob && !value.activeAutomaticJob) {
+        try {
+          const accepted = updateJob(await this.call('updates.check', { expectedRevision: value.revision }), value.routerId);
+          if (accepted.operation !== 'CHECK') invalid();
+        } catch (e) {
+          if (!['update_busy', 'update_stale_session'].includes(e.code)) throw e;
+          if (!this.fresh(sequence, scope)) return;
+          value = await this.status();
+          if (!value.busy && !value.activeOwnJob && !value.activeAutomaticJob) throw e;
+        }
+        if (!this.fresh(sequence, scope)) return;
+        if (!value.busy && !value.activeOwnJob && !value.activeAutomaticJob) value = await this.status();
+        if (!this.fresh(sequence, scope)) return;
+      }
       let job = null;
       if (value.activeOwnJob) {
         const ref = value.activeOwnJob;
@@ -231,7 +252,9 @@ export class UpdatePanel {
         payload.autoUpdateEnabled === previous.autoUpdate.enabled)) return;
     const sequence = ++this.sequence, scope = this.scope();
     this.cache = this.statusRequest = null;
-    clearTimeout(this.timer); this.pending = true; this.render();
+    clearTimeout(this.timer); this.pending = true;
+    if (name === 'check') { this.current = this.job = null; this.noSpace = false; }
+    this.render();
     try {
       if (name === 'settings') {
         const value = updateStatus(await this.call('updates.settings', {
@@ -249,7 +272,10 @@ export class UpdatePanel {
         await this.open(true);
       }
     } catch (e) {
-      if (this.fresh(sequence, scope)) { this.uncertain = true; this.error(e); }
+      if (this.fresh(sequence, scope)) {
+        this.current = previous;
+        this.uncertain = true; this.error(e);
+      }
     } finally {
       if (this.fresh(sequence, scope)) { this.pending = false; this.render(); this.poll(sequence, scope); }
     }
@@ -276,9 +302,24 @@ export class UpdatePanel {
     const label = button.querySelector('[data-i18n]');
     label.dataset.i18n = install ? 'updates.update' : 'updates.check';
     label.textContent = this.text(label.dataset.i18n);
-    button.querySelector('use').setAttribute('href', install ? '#icon-download' : '#icon-refresh');
+    button.querySelector('use').setAttribute('href', install ? '#icon-update' : '#icon-refresh');
     button.dataset.action = install ? 'update-install' : 'update-check';
     button.disabled = disabled;
+    const notice = document.querySelector('[data-update-space]');
+    const v = this.current;
+    const baseBlocked = v?.availability === 'CURRENT' && v.baseSpaceBlocked && !this.reading && !v.busy;
+    const showNotice = this.noSpace || v?.failureReason === 'NO_SPACE' || baseBlocked;
+    if (showNotice && !notice) {
+      const card = this.element('div', 'update-space-notice');
+      card.dataset.updateSpace = '';
+      card.setAttribute('role', 'status');
+      const message = this.element('p', '', this.text('error.update_no_space'));
+      message.dataset.i18n = 'error.update_no_space';
+      card.append(this.icon('info'), message);
+      button.before(card);
+    } else if (!showNotice) {
+      notice?.remove();
+    }
   }
   async install() {
     const action = this.primaryAction();
@@ -307,10 +348,22 @@ export class UpdatePanel {
       if (this.fresh(sequence,scope)) {
         this.recheck = {scope,router:previous.routerId,revision:previous.revision};
         if (submitted) this.uncertain = true;
-        this.error(error);
+        if (error.code === 'update_no_space') this.noSpace = true;
+        else this.error(error);
       }
     } finally {
       if (this.fresh(sequence,scope)) { this.pending = false; this.render(); this.poll(sequence,scope); }
+    }
+  }
+  renderJob(root, job) {
+    const label = job.step === 'CHECKING_RELEASE' ? 'updates.checking_release' : `updates.state_${job.state.toLowerCase()}`;
+    const transferring = job.state === 'DOWNLOADING' && ['DOWNLOADING_INDEX', 'DOWNLOADING_PACKAGE'].includes(job.step);
+    const loaderClass = job.operation === 'CHECK' ? 'muted foxhole-loading update-checking' : 'muted foxhole-loading';
+    root.append(this.element('p', transferring ? 'muted' : loaderClass, this.text(label)));
+    if (transferring) {
+      const bar = this.element('progress', 'engine-progress'); bar.max = 100; bar.value = job.progressPercent;
+      bar.setAttribute('aria-label', this.text('updates.progress'));
+      root.append(bar, this.element('p', 'update-progress-label', `${job.progressPercent}%`));
     }
   }
   render() {
@@ -320,14 +373,22 @@ export class UpdatePanel {
     root.replaceChildren();
     const v = this.current, waiting = this.pending || this.reading;
     if (!v) {
-      root.append(this.element('p', this.reading ? 'muted foxhole-loading' : 'muted', this.text(this.uncertain ? 'updates.uncertain' : this.reading ? 'updates.state_checking' : 'updates.unavailable')));
+      root.append(this.element('p', waiting ? 'muted foxhole-loading update-checking' : 'muted', this.text(waiting ?
+        'updates.checking_release' : this.uncertain ? 'updates.uncertain' : 'updates.unavailable')));
       return;
     }
-    const job = this.activeJob(), idle = !this.pending && !this.uncertain && !v.busy && !v.activeOwnJob && !v.activeAutomaticJob;
+    const job = this.activeJob();
+    if (job?.operation === 'CHECK') {
+      this.renderJob(root, job);
+      return;
+    }
+    const idle = !this.pending && !this.uncertain && !v.busy && !v.activeOwnJob && !v.activeAutomaticJob;
     const current = idle && v.availability === 'CURRENT' && verifiedCurrent(v);
     const available = idle && updateBadgeKey(v) !== null;
     const versions = this.element('dl', 'engine-budget update-versions');
-    for (const [key, value] of [['current', v.currentVersion], ['available_version', v.availableVersion]]) {
+    const rows = [['current', v.currentVersion]];
+    if (v.availableVersion && !current) rows.push(['available_version', v.availableVersion]);
+    for (const [key, value] of rows) {
       const css = key === 'available_version' && available ? 'is-update-available' : '';
       versions.append(this.element('dt', css, this.text(`updates.${key}`)), this.element('dd', css, value || '—'));
     }
@@ -341,20 +402,12 @@ export class UpdatePanel {
       const label = availabilityLabel(v, this.text);
       if (label) root.append(this.element('p', 'muted', label));
     }
-    if (v.failureReason) root.append(this.element('p', 'muted', this.text(`error.update_${v.failureReason.toLowerCase()}`)));
+    if (v.failureReason && v.failureReason !== 'NO_SPACE')
+      root.append(this.element('p', 'muted', this.text(`error.update_${v.failureReason.toLowerCase()}`)));
     const suspended = v.autoUpdate.suspendedReason;
     if (v.autoUpdate.enabled && suspended && suspended !== v.failureReason)
       root.append(this.element('p', 'muted', this.text(`error.update_${suspended.toLowerCase()}`)));
-    if (job) {
-      const state = job.step === 'CHECKING_RELEASE' && job.state === 'DOWNLOADING' ? 'CHECKING' : job.state;
-      const transferring = job.state === 'DOWNLOADING' && ['DOWNLOADING_INDEX', 'DOWNLOADING_PACKAGE'].includes(job.step);
-      root.append(this.element('p', transferring ? 'muted' : 'muted foxhole-loading', this.text(`updates.state_${state.toLowerCase()}`)));
-      if (transferring) {
-        const bar = this.element('progress', 'engine-progress'); bar.max = 100; bar.value = job.progressPercent;
-        bar.setAttribute('aria-label', this.text('updates.progress'));
-        root.append(bar, this.element('p', 'update-progress-label', `${job.progressPercent}%`));
-      }
-    }
+    if (job) this.renderJob(root, job);
     if (this.uncertain) root.append(this.element('p', 'muted', this.text('updates.uncertain')));
     const row = this.element('label', 'setting-row'), label = this.element('span', 'setting-copy');
     label.append(this.element('strong', '', this.text('updates.auto')));

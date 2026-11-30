@@ -73,6 +73,21 @@ export function fetch(url, maximum) {
 	public_raw(path,maximum);
 	return path;
 };
+export function release_asset(repository,release,name,maximum) {
+	let tag = guard.release_tag(release);
+	let endpoint = 'https://api.github.com/repos/foxhole-team/' + repository + '/releases/';
+	let origin = 'https://github.com/foxhole-team/' + repository + '/releases/download/';
+	if (!ram_metadata.integer(release.id) || release.id < 1 || release.url != endpoint + release.id ||
+	    type(release.assets) != 'array' || length(release.assets) > 1024) guard.fail('RELEASE_UNAVAILABLE');
+	let assets = filter(release.assets,asset => asset?.name == name);
+	let asset = assets[0];
+	if (length(assets) != 1 || !ram_metadata.integer(asset.id) || asset.id < 1 || asset.state != 'uploaded' ||
+	    asset.url != endpoint + 'assets/' + asset.id || asset.browser_download_url != origin + tag + '/' + name ||
+	    !ram_metadata.integer(asset.size) || asset.size < 1 || asset.size > maximum) guard.fail('RELEASE_UNAVAILABLE');
+	let path = fetch(endpoint + 'assets/' + asset.id,asset.size);
+	if (fs.lstat(path)?.size != asset.size) guard.fail('PACKAGE_VERIFICATION_FAILED');
+	return path;
+};
 function release_memory() {
 	let raw = fs.readfile('/proc/meminfo',65536), found = match(raw || '',/\n?MemAvailable:[ \t]+([0-9]+) kB/);
 	// Retain the FLASH process reserve and the existing fourfold
@@ -87,7 +102,8 @@ export function latest(directory) {
 	release_memory();
 	let document=decode(public_raw(path,RELEASE_METADATA_BYTES));
 	ram_metadata.official_base_release(document);
-	return guard.release_tag(document);
+	guard.release_tag(document);
+	return document;
 };
 export function compare(a,b) {
 	return trim(packages.apk(['--no-network','--repositories-file','/dev/null','version','-t',a,b]));
@@ -96,10 +112,11 @@ function staging_memory(required) {
 	let raw=fs.readfile('/proc/meminfo',65536),found=match(raw||'',/\n?MemAvailable:[ \t]+([0-9]+) kB/);
 	if(!found||+found[1]*1024<required)guard.fail('NO_SPACE');
 };
-export function base(tag,directory,keys_dir) {
+export function base_index(tag,directory,keys_dir,release) {
 	if (!match(tag || '',/^v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$/)) guard.fail('RELEASE_UNAVAILABLE');
 	store.directory(directory);staging_memory(33554432);
-	let index = fetch(ORIGIN + tag + '/base.adb',1048576);
+	let index = release ? release_asset('foxhole-openwrt-client',release,'base.adb',1048576) :
+		fetch(ORIGIN + tag + '/base.adb',1048576);
 	packages.apk(['--keys-dir',keys_dir,'verify',index]);
 	let document = decode(packages.apk(['adbdump','--format','json',index])), rows = document.packages;
 	if (type(rows) != 'array' || length(rows) != 1) guard.fail('PACKAGE_VERIFICATION_FAILED');
@@ -109,9 +126,15 @@ export function base(tag,directory,keys_dir) {
 	    type(row['file-size']) != 'int' || row['file-size'] < 1 || row['file-size'] > 8388608 ||
 	    type(row['installed-size'])!='int'||row['installed-size']<1||row['installed-size']>33554432 ||
 	    !match(row.hashes || '', /^[a-f0-9]{64}$/)) guard.fail('PACKAGE_VERIFICATION_FAILED');
+	return {index,row,release};
+};
+export function base(tag,directory,keys_dir,indexed) {
+	let source = indexed || base_index(tag,directory,keys_dir);
+	let index = source.index, row = source.row;
 	staging_memory(4*row['file-size']+row['installed-size']+36700160);
 	let filename = row.name + '-' + row.version + '.apk';
-	let archive = fetch(ORIGIN + tag + '/' + filename,row['file-size']);
+	let archive = source.release ? release_asset('foxhole-openwrt-client',source.release,filename,row['file-size']) :
+		fetch(ORIGIN + tag + '/' + filename,row['file-size']);
 	if (fs.lstat(archive).size != row['file-size']) guard.fail('PACKAGE_VERIFICATION_FAILED');
 	packages.apk(['--keys-dir',keys_dir,'verify',archive]);
 	let payload = decode(packages.apk(['adbdump','--format','json',archive]));
@@ -236,7 +259,7 @@ export function installed_identities() {
   for(let line in split(block,'\n'))if(index(['P','V','A','C','f'],substr(line,0,1))>=0&&substr(line,1,1)==':'){
    let key=substr(line,0,1);if(fields[key]!=null)guard.fail('PACKAGE_VERIFICATION_FAILED');fields[key]=substr(line,2);
   }
-  if(!match(fields.P||'',/^[a-zA-Z0-9][a-zA-Z0-9+_.-]{0,255}$/)||result[fields.P]||!length(fields.V||'')||!length(fields.A||'')||++count>4096)guard.fail('PACKAGE_VERIFICATION_FAILED');
+  if(length(fields.P||'')>256||!match(fields.P||'',/^[a-zA-Z0-9][a-zA-Z0-9+_.-]*$/)||result[fields.P]||!length(fields.V||'')||!length(fields.A||'')||++count>4096)guard.fail('PACKAGE_VERIFICATION_FAILED');
   if(!match(fields.C||'',/^Q1[A-Za-z0-9+/]{27}=$/))guard.fail('PACKAGE_VERIFICATION_FAILED');
   let bytes=b64dec(substr(fields.C,2));if(length(bytes||'')!=20)guard.fail('PACKAGE_VERIFICATION_FAILED');
   result[fields.P]={name:fields.P,version:fields.V,arch:fields.A,

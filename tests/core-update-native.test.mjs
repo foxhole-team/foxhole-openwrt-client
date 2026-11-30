@@ -77,8 +77,8 @@ function verification(options = {}) {
   } }
  });
  vm.runInContext(`function capacity(bytes) ${functionBody(nativeSource, 'capacity')}`, scope);
- vm.runInContext(`function metadata_asset(url,maximum,provided,index) ${functionBody(nativeSource, 'metadata_asset')}`, scope);
- vm.runInContext(`function verify_catalog(tag,directory,keys,active_version,previous,provided) ${functionBody(nativeSource, 'verify_catalog')}`, scope);
+ vm.runInContext(`function metadata_asset(url,maximum,provided,index,release) ${functionBody(nativeSource, 'metadata_asset')}`, scope);
+ vm.runInContext(`function verify_catalog(tag,directory,keys,active_version,previous,provided,release) ${functionBody(nativeSource, 'verify_catalog')}`, scope);
  return { run: () => scope.verify_catalog('v1.0.4', '/fixture/work', '/fixture/keys', '1.0.6-r1', null),
   facts: () => ({ commands, requests, cached, bodyReads }) };
 }

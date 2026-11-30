@@ -85,9 +85,9 @@ export function check(directory) {
  if(before.activeProfileId!=null && before.activeEngineId==null)
   guard.fail('LEGACY_CONNECTION_ACTIVE');
  store.directory(directory);
- let keys=native.prepare_keys(directory),tag=catalog.latest(directory);
- let verified=catalog.verify_catalog(tag,directory+'/catalog',keys,
-  managed.version,catalog.highest());
+ let keys=native.prepare_keys(directory),release=catalog.latest(directory);
+ let verified=catalog.verify_catalog(release.tag_name,directory+'/catalog',keys,
+  managed.version,catalog.highest(),null,release);
  return from_verified(verified,{managed,selected,bound,previous_reference});
 };
 function random() {

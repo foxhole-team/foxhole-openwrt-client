@@ -78,10 +78,6 @@ function checked(record) {
 };
 
 export function defaults() { return { schema: 1, devices: [] }; };
-export function requires_tls(action, token) {
-	return (type(action) == 'string' && match(action, /^(pair|phone)\./)) ||
-		(type(token) == 'string' && match(token, /^p1\./)) ? true : false;
-};
 export function update_metadata(record, id, client, clientVersion) {
  let result = checked(record), metadata = client_metadata(client, clientVersion);
  for (let device in result.devices) {

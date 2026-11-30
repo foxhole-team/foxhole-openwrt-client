@@ -17,6 +17,10 @@ connections. Compact installations use a separate client module for each selecte
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 **English**](README.md) · [🇷🇺 Русский](docs/README.ru.md) · [🇩🇪 Deutsch](docs/README.de.md) · [🇫🇷 Français](docs/README.fr.md) · [🇪🇸 Español](docs/README.es.md) · [🇯🇵 日本語](docs/README.ja.md) · [🇨🇳 简体中文](docs/README.zh.md) · [🇸🇦 العربية](docs/README.ar.md)
@@ -60,15 +64,10 @@ connections. Compact installations use a separate client module for each selecte
 
 <a id="whats-new"></a>
 
-> **🆕 What's new - 1.0.20 Beta (FLASH r1 · RAM r2)**
+> **🆕 What's new - 1.0.21 Beta (FLASH r1 · RAM r2)**
 >
-> - Minor interface bug fixes.
-> - The Light and Dark themes show the fox in color. Night uses a monochrome logo and controls.
-> - The Light theme now matches the Android apps. Settings use the same row dividers in all three themes.
-> - Server edits can be cancelled. Routing rules can be tested before saving. A wrong PIN highlights only the entry dots.
-> - About now shows a table. Font appears above Theme. Dialogs close from the header.
-> - The top bar blurs only while scrolling. Dark uses the FoxHole VPN palette. The black palette is now called Night.
-> - Frontend optimization.
+> - Added a package for Home VPN Server.
+> - Fixed minor installation and connection issues.
 
 <a id="quickstart"></a>
 

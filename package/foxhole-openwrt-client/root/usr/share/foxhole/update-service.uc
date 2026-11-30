@@ -21,6 +21,7 @@ const JOB = '/etc/foxhole/update-job.json';
 const STATE = '/etc/foxhole/update-state.json';
 const POLICY = '/etc/foxhole/update-policy.json';
 const TERMINAL = ['SUCCEEDED','FAILED','RECOVERY_REQUIRED'];
+const BASE_PREFLIGHT = {flashRequiredBytes:33554432,ramRequiredBytes:33554432};
 function read(path, limit) { let raw = store.read(path,limit || 524288); return raw ? native.decode(raw) : null; };
 function write(path,value) {
 	let raw = sprintf('%J',value);
@@ -70,8 +71,11 @@ function stopped_by_request(job) {
 		context().stopIntent>job.plan.binding.stopIntent;
 };
 function same(a,b) { return sprintf('%J',a)==sprintf('%J',b); };
+function short_on_space(budget,ctx) {
+	return ctx.flashAvailableBytes<budget.flashRequiredBytes||ctx.ramAvailableBytes<budget.ramRequiredBytes;
+};
 function resources(budget,ctx) {
-	if(ctx.flashAvailableBytes<budget.flashRequiredBytes||ctx.ramAvailableBytes<budget.ramRequiredBytes)model.fail('NO_SPACE');
+	if(short_on_space(budget,ctx))model.fail('NO_SPACE');
 };
 function authorized(job) {
 	return job.automatic ? model.auto_authorized(job,policy()) : engine.update_principal_current(job.principal);
@@ -159,6 +163,7 @@ export function status(principal) {
 	}
 	return {schema:1,supported:value.availability!='UNSUPPORTED',routerId:ctx.routerId,revision:value.revision,currentVersion:version,
 		availableVersion:value.availableVersion,availability:value.availability,lastCheckedAtUnixMs:value.lastCheckedAtUnixMs,
+		...(principal?.kind=='admin'&&version!=null?{baseSpaceBlocked:short_on_space(BASE_PREFLIGHT,ctx)}:{}),
 		failureReason:value.failureReason,busy:blocked(job)||engine_busy()||core_upload.busy(),
 		deviceDownloadRequired:relay,deviceDownloadKind:relay?'CORE':'BASE',coreCohortRelay:1,
 		coreAvailability:value.coreAvailability||'UNKNOWN',
@@ -391,24 +396,25 @@ function perform_check(job) {
 	transaction(()=>{let value=current_state();value.coreCheckedCandidate=core;
 		value.coreAvailability=core?'CURRENT':'UNKNOWN';
 		value.coreCohortSha256=core?core.reference.bodySha256:null;write(STATE,value);});
-	resources({flashRequiredBytes:33554432,ramRequiredBytes:33554432},ctx);
-	let tag=native.latest(directory); progress(job,'DOWNLOADING','DOWNLOADING_INDEX',15);
-	let next=native.base(tag,directory+'/candidate',keys);
-	progress(job,'VERIFYING','VERIFYING_PACKAGE',35);
-	let comparison=native.compare(version,next.version);
+	let release=native.latest(directory),tag=release.tag_name; progress(job,'DOWNLOADING','DOWNLOADING_INDEX',15);
+	let indexed=native.base_index(tag,directory+'/candidate',keys,release);
+	let comparison=native.compare(version,indexed.row.version);
 	if(comparison=='>') {
-		// Keep the installed version if the signed BASE is older.
-		if(core_failure!=null)model.fail(core_failure);
+		// The signed BASE comparison is independent of the Core check.
 		if(!authorized(job)||!same(binding(ctx),binding(context()))||!same(selected,registry.read()))model.fail('STALE_PLAN');
 		transaction(()=>{let value=current_state();require_authorized(job);
 			value.availability='CURRENT';value.availableVersion=version;value.candidate=null;value.packageCandidate=null;
-			value.lastCheckedAtUnixMs=wall();value.failureReason=null;value.coreCheckFailure=null;
+			value.lastCheckedAtUnixMs=wall();value.failureReason=null;value.coreCheckFailure=core_failure;
 			value.coreAvailability=core?'CURRENT':'UNKNOWN';value.coreCohortSha256=core?core.reference.bodySha256:null;
 			value.deviceDownloadRequired=false;value.relayEvidence=null;value.revision++;
 			write(STATE,value);job.revision=value.revision;progress(job,'SUCCEEDED','COMPLETED',100);
 		});
 		return;
 	}
+	resources(BASE_PREFLIGHT,ctx);
+	progress(job,'DOWNLOADING','DOWNLOADING_PACKAGE',25);
+	let next=native.base(tag,directory+'/candidate',keys,indexed);
+	progress(job,'VERIFYING','VERIFYING_PACKAGE',35);
 	let previous=tag==local.releaseTag&&next.version==version?next:native.base(local.releaseTag,directory+'/rollback',keys);
 	if(previous.version!=version)model.fail('ROLLBACK_UNAVAILABLE');
 	native.installed_base(previous);

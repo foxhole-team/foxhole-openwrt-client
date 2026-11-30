@@ -91,14 +91,6 @@ test('legacy pairings remain readable and revocable above the new admission limi
 	rejects(() => pairing.register(record, ID, KEY, 'Phone', 20), 'pairing_limit');
 	equal(length(pairing.revoke(record, record.devices[0].id).devices), 15);
 });
-test('every paired session action requires TLS as well as pairing login', () => {
-	for (let action in ['pair.create', 'pair.unlock', 'pair.list', 'pair.revoke'])
-		equal(pairing.requires_tls(action, null), true);
-	for (let action in ['state', 'settings', 'server.save', 'client.get', 'lock'])
-		equal(pairing.requires_tls(action, 'p1.' + KEY), true);
-	equal(pairing.requires_tls('state', KEY), false);
-	equal(pairing.requires_tls('state', null), false);
-});
 test('optional client metadata is public display only', () => {
  let value = pairing.register(pairing.defaults(), ID, KEY, 'Phone', 10, 'guard', '1.0.2');
  equal(pairing.public_devices(value), [{ id: ID, name: 'Phone', created: 10, client: 'guard', clientVersion: '1.0.2' }]);

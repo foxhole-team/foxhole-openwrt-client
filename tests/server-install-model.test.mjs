@@ -18,6 +18,13 @@ function fixture(){return {schema:1,kind:'server-install-entry-v1',architecture:
  memoryEvidence:{schema:1,type:'conservative',description:'Accepted measured fixture, not a release descriptor',runtimeMemoryBytes:1024,acceptedForRelease:true},flashReserveBytes:16777216,ramReserveBytes:16777216};}
 const binding=()=>({architecture:'aarch64_cortex-a53',target:'mediatek/filogic',openwrtRelease:'25.12.5',nativeDbSha256:hash,worldSha256:hash,owner:hash,catalogSha256:hash,stateRevision:7,bootId:'00000000-0000-0000-0000-000000000001',databaseBytes:1000,flashAvailableBytes:1e9,ramAvailableBytes:1e9});
 test('empty embedded catalog is honest and cannot invent a server',()=>assert.equal(api.catalog({schema:1,kind:'verified-server-install-catalog-v1',entries:[]}).entries.length,0));
+test('server catalog accepts distinct firmware entries for the same target and storage', () => {
+  const legacy = fixture();
+  const current = { ...legacy, openwrtRelease: '25.12.6' };
+  const catalog = { schema: 1, kind: 'verified-server-install-catalog-v1', entries: [legacy, current] };
+  assert.equal(api.catalog(catalog).entries.length, 2);
+  assert.throws(() => api.catalog({ ...catalog, entries: [current, current] }), /vpn_server_invalid_plan/);
+});
 test('server-only descriptor rejects Core, BASE, kernel, arbitrary roots and host path escape',()=>{
  for(const mutate of [x=>x.packages[0].name='foxcore-engine-hysteria2-ram-'+hash,x=>x.packages[0].name='foxhole-openwrt-client',x=>x.packages[0].name='kernel',x=>x.packages[0].payload[0].path='usr/../../etc/foxhole/state.json',x=>x.packages[0].payload[0].target='/etc/foxhole/state.json']){const x=fixture();mutate(x);assert.throws(()=>api.entry(x));}
 });

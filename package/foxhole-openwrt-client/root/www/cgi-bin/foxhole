@@ -5,7 +5,6 @@
 import * as fs from 'fs';
 import * as uci from 'uci';
 import * as ubus from 'ubus';
-import * as pairing from '/usr/share/foxhole/pairing.uc';
 
 const MAX_BODY = 300000;
 const ACTIONS = [
@@ -51,6 +50,8 @@ function standalone_enabled() {
 };
 
 let env = getenv();
+if (env.HTTPS != 'on')
+	reject('403 Forbidden', 'tls_required');
 if (env.REQUEST_METHOD != 'POST')
 	reject('405 Method Not Allowed', 'unavailable', true);
 if (!match(env.CONTENT_TYPE || '', /^application\/json([ ;]|$)/i))
@@ -67,7 +68,7 @@ if (!length(host) || length(host) > 255 ||
 	 !match(host, /^\[[0-9a-fA-F:.]+\](:[0-9]+)?$/)))
 	reject('403 Forbidden', 'unavailable');
 let origin = env.HTTP_ORIGIN || '';
-let expected = (env.HTTPS == 'on' ? 'https://' : 'http://') + host;
+let expected = 'https://' + host;
 if (origin && origin != expected)
 	reject('403 Forbidden', 'unavailable');
 let site = env.HTTP_SEC_FETCH_SITE || '';
@@ -85,11 +86,6 @@ if (type(request) != 'object' || type(request.action) != 'string' ||
 	index(ACTIONS, request.action) < 0 ||
 	(request.payload != null && type(request.payload) != 'object'))
 	reject('400 Bad Request', 'unavailable');
-if ((pairing.requires_tls(request.action, request.payload?.token) ||
-     index(['vpnServer.plan', 'vpnServer.set', 'vpnServer.job', 'diagnostics.logs', 'diagnostics.journal', 'package.status', 'setup.reset', 'client.status', 'backup.export', 'backup.validate', 'backup.apply', 'backup.status',
-      'updates.deviceBegin', 'updates.deviceChunk', 'updates.deviceStatus', 'updates.deviceFinish'], request.action) >= 0) &&
-    env.HTTPS != 'on')
-	reject('403 Forbidden', 'tls_required');
 if (index(['phone.provision', 'phone.status', 'phone.handoff', 'phone.resolve'], request.action) >= 0) {
 	request.payload ??= {};
 	request.payload._peerAddress = env.REMOTE_ADDR || '';

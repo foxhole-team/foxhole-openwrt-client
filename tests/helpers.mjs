@@ -57,15 +57,16 @@ export async function rpcMethods() {
   return vm.runInNewContext(`(${registry})`, {}, { timeout: 1000 });
 }
 
-export async function hostHarness() {
+export async function hostHarness(origin = 'https://router.invalid') {
   const source = await read(hostPath);
-  const origin = 'http://router.invalid';
   const listeners = new Map();
   const declarations = new Map();
   const calls = [];
   const replies = [];
   let frame;
+  const redirects = [];
   const context = {
+    URL,
     rpc: {
       declare(specification) {
         declarations.set(specification.method, plain(specification));
@@ -77,7 +78,9 @@ export async function hostHarness() {
     },
     view: { extend: (value) => value },
     window: {
-      location: { origin },
+      location: { origin, protocol: new URL(origin).protocol,
+        href: origin + '/cgi-bin/luci/admin/services/foxhole?mode=panel#vpn',
+        replace: url => redirects.push(url) },
       addEventListener: (event, callback) => listeners.set(event, callback),
       removeEventListener: (event) => listeners.delete(event)
     },
@@ -104,7 +107,7 @@ export async function hostHarness() {
   const view = vm.runInNewContext(`(function() {${source}\n})()`, context, { timeout: 1000 });
   view.render();
   return {
-    declarations, calls, replies, origin, view,
+    declarations, calls, replies, redirects, origin, view, hasFrame: Boolean(frame),
     async send(data, overrides = {}) {
       return listeners.get('message')({ origin, source: frame.contentWindow, data, ...overrides });
     }
