@@ -171,7 +171,8 @@ packages; exact-build checks and expiry are documented in [Release](docs/RELEASE
 The table lists total hardware capacity. The installer checks available space and the exact board before changing the router.
 
 <p align="center">
-  <img src="media/readme/en/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="media/readme/en/dashboard.png"><img src="media/readme/en/dashboard.png" width="760" alt="FoxHole OpenWrt dashboard showing router status, traffic and latency"></a>
+  <br>Router status, WAN and VPN traffic, and latency in the OpenWrt dashboard.
 </p>
 
 <a id="details"></a>
