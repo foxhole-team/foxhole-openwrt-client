@@ -358,7 +358,7 @@ export class UpdatePanel {
   renderJob(root, job) {
     const label = job.step === 'CHECKING_RELEASE' ? 'updates.checking_release' : `updates.state_${job.state.toLowerCase()}`;
     const transferring = job.state === 'DOWNLOADING' && ['DOWNLOADING_INDEX', 'DOWNLOADING_PACKAGE'].includes(job.step);
-    const loaderClass = job.operation === 'CHECK' ? 'muted foxhole-loading update-checking' : 'muted foxhole-loading';
+    const loaderClass = job.operation === 'CHECK' ? 'muted foxhole-loading foxhole-scan update-checking' : 'muted foxhole-loading foxhole-apply';
     root.append(this.element('p', transferring ? 'muted' : loaderClass, this.text(label)));
     if (transferring) {
       const bar = this.element('progress', 'engine-progress'); bar.max = 100; bar.value = job.progressPercent;
@@ -373,7 +373,7 @@ export class UpdatePanel {
     root.replaceChildren();
     const v = this.current, waiting = this.pending || this.reading;
     if (!v) {
-      root.append(this.element('p', waiting ? 'muted foxhole-loading update-checking' : 'muted', this.text(waiting ?
+      root.append(this.element('p', waiting ? 'muted foxhole-loading foxhole-scan update-checking' : 'muted', this.text(waiting ?
         'updates.checking_release' : this.uncertain ? 'updates.uncertain' : 'updates.unavailable')));
       return;
     }

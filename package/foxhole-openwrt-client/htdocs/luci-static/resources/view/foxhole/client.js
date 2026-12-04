@@ -1,7 +1,7 @@
 'use strict';
 'require rpc';
 'require view';
-'require foxhole.loader as pixelLoader';
+'require foxhole.loader as foxLoader';
 
 const parameters = {
  'vpnServer.plan': ['token'],
@@ -33,8 +33,9 @@ const parameters = {
 	state: ['token'],
 	'pair.list': ['token'],
 	'pair.revoke': ['token', 'id'],
-	telemetry: ['token'],
+	telemetry: ['token', 'currentOnly'],
 	settings: ['token', 'revision', 'settings', 'countries', 'devices', 'sites'],
+	'settings.pairingsVisibility': ['token', 'revision', 'hidePairedDevices'],
 	'routing.test': ['token', 'revision', 'settings', 'countries', 'devices', 'sites'],
 	'server.test': ['token', 'config', 'engine', 'reachability'],
 	'server.save': ['token', 'revision', 'config', 'id', 'name', 'engine', 'subscription'],
@@ -93,7 +94,7 @@ function panelMetadata() {
 		['meta', 'meta[name="apple-mobile-web-app-title"]', { name: 'apple-mobile-web-app-title', content: 'FOXHOLE OPENWRT' }],
 		['link', 'link[rel="icon"]', { rel: 'icon', href: L.resource('foxhole/assets/foxhole-32.png'), type: 'image/png', sizes: '32x32' }],
 		['link', 'link[rel="apple-touch-icon"]', { rel: 'apple-touch-icon', href: L.resource('foxhole/assets/foxhole-180.png'), sizes: '180x180' }],
-		['link', 'link[rel="manifest"]', { rel: 'manifest', href: L.resource('foxhole/manifest.json') + '?v=1.0.21-r1-ui32' }]
+		['link', 'link[rel="manifest"]', { rel: 'manifest', href: L.resource('foxhole/manifest.json') + '?v=1.1.0-r1-ui35' }]
 	]) {
 		const existing = document.querySelector(selector);
 		const node = existing || document.createElement(tag);
@@ -116,7 +117,7 @@ function panelMetadata() {
 
 return view.extend({
 	load: function() {
-		pixelLoader.mount(_('Loading data'));
+		foxLoader.mount(_('Loading data'));
 		return new Promise(resolve => setTimeout(resolve, 600));
 	},
 
@@ -131,7 +132,7 @@ return view.extend({
 		this._foxholeRestoreMetadata = panelMetadata();
 		const frame = E('iframe', {
 			'class': 'foxhole-luci-frame',
-			'src': L.resource('foxhole/shell.html') + '?v=1.0.21-r1-ui32',
+			'src': L.resource('foxhole/shell.html') + '?v=1.1.0-r1-ui35',
 			'title': 'FOXHOLE OPENWRT',
 			'referrerpolicy': 'no-referrer',
 			'loading': 'eager',

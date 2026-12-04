@@ -120,3 +120,11 @@ The same hourly writer also owns exactly history.json.gz.new while gzip is
 running. That temporary path can be empty or absent and is metadata-checked,
 never treated as an immutable snapshot or touched by updater cleanup. The
 final checkpoint must continue to exist if it existed before the update.
+
+## Compact staging in 1.1.0
+
+The authenticated updater frees disposable extracted copies as soon as it has checked the signed input. FLASH credits BASE archives already verified in its protected cache and transaction repository when checking free space before replacement. After successful verification it can release the duplicate transaction archives. The content-addressed current and rollback packages remain available.
+
+Under RAM pressure the updater verifies the extracted payload, embedded policy, signer key and recovery bank, then releases the extraction. It retains the signed APK and verifies it again before native installation into the new isolated generation. Every installed file, embedded policy and key are checked before unmounting the old generation. The package switch recovers from the earlier generation if the new one fails. Manual, scheduled and device-assisted updates use the same installation path.
+
+The installed version controls the current update. A device running 1.0.21 uses that version's resource checks to install 1.1.0. Compact staging applies to subsequent updates. If the verified recovery inputs or minimum workspace are unavailable, the updater stops before replacing the live package.

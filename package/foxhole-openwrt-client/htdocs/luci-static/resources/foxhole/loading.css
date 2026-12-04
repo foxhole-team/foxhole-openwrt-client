@@ -1,0 +1,48 @@
+.foxhole-loading {
+  display: grid; place-content: center; justify-items: center; gap: .65rem; text-align: center;
+}
+.foxhole-loading::before, .foxhole-orbit {
+  content: ""; display: inline-block; width: 22px; height: 22px; flex: none;
+  background: var(--accent, currentColor);
+  mask: url("./assets/orbit.svg") center / contain no-repeat;
+  animation: foxhole-orbit 1s steps(12, end) infinite;
+}
+.foxhole-scan::before {
+  mask: none; color: var(--accent, currentColor);
+  border: 1px solid color-mix(in srgb, currentColor 44%, transparent);
+  background: linear-gradient(currentColor, currentColor) center 12% / 76% 2px no-repeat,
+    linear-gradient(color-mix(in srgb, currentColor 60%, transparent), color-mix(in srgb, currentColor 60%, transparent)) 30% 42% / 3px 3px no-repeat;
+  animation: foxhole-scan 1s ease-in-out infinite alternate;
+}
+.foxhole-apply::before, .is-applying .modal-header h2::after {
+  content: ""; display: inline-block; width: 20px; height: 20px;
+  background: var(--accent, currentColor); mask: url("./assets/apply.svg") center / contain no-repeat;
+  animation: foxhole-orbit 1s steps(4, end) infinite;
+}
+.is-applying .modal-header h2::after { margin-inline-start: .5em; vertical-align: middle; width: 1em; height: 1em; }
+button[data-waiting]::after, .update-summary-slot[aria-busy="true"]::before,
+[data-backup-entry][aria-busy="true"] .row-chevron {
+  content: ""; display: inline-block; box-sizing: border-box; width: 14px; height: 14px; flex: none;
+  border: 2px solid color-mix(in srgb, currentColor 24%, transparent); border-inline-start-color: currentColor;
+  border-top-color: currentColor; border-radius: 50%; background: transparent;
+  animation: foxhole-orbit .8s linear infinite;
+}
+button[data-waiting]::after { margin-inline-start: .4em; vertical-align: middle; }
+.update-summary-slot[aria-busy="true"]::before { grid-area: 1 / 1; justify-self: center; }
+[data-backup-entry][aria-busy="true"] .row-chevron use { display: none; }
+.engine-progress, .vpn-server-progress {
+  width: 100%; height: 7px; appearance: none; border: 0; border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent);
+  mask: repeating-linear-gradient(to right, #000 0 calc(100% / 24 - 1px), transparent calc(100% / 24 - 1px) calc(100% / 24));
+}
+.engine-progress::-webkit-progress-bar, .vpn-server-progress::-webkit-progress-bar { background: transparent; }
+.engine-progress::-webkit-progress-value, .vpn-server-progress::-webkit-progress-value { background: var(--accent); }
+.engine-progress::-moz-progress-bar, .vpn-server-progress::-moz-progress-bar { background: var(--accent); }
+@keyframes foxhole-orbit { to { transform: rotate(1turn); } }
+@keyframes foxhole-scan { to { background-position: center 88%, 30% 42%; } }
+@media (prefers-reduced-motion: reduce) {
+  .foxhole-loading::before, .foxhole-orbit, .is-applying .modal-header h2::after,
+  button[data-waiting]::after, .update-summary-slot[aria-busy="true"]::before,
+  [data-backup-entry][aria-busy="true"] .row-chevron { animation: none; }
+  .foxhole-scan::before { background-position: center 50%, 30% 42%; }
+}

@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=foxhole-openwrt-client
-PKG_VERSION:=1.0.21
+PKG_VERSION:=1.1.0
 FOXHOLE_BASE_ROLE?=flash
 ifeq ($(FOXHOLE_BASE_ROLE),flash)
 PKG_RELEASE:=1
@@ -169,7 +169,7 @@ define Package/foxhole-openwrt-client/install
 		--arm64-gzip "$(FOXHOLE_TRANSACTION_ARM64_GZIP_INPUT)" \
 		--install-dir "$(1)/usr/share/foxhole"
 	$(INSTALL_DATA) ./root/usr/share/foxhole/initial-update-choice.uc ./root/usr/share/foxhole/package-removal.uc $(1)/usr/share/foxhole/
-	$(INSTALL_DATA) ./root/usr/share/foxhole/update-model.uc ./root/usr/share/foxhole/update-native.uc ./root/usr/share/foxhole/update-service.uc $(1)/usr/share/foxhole/
+	$(INSTALL_DATA) ./root/usr/share/foxhole/update-model.uc ./root/usr/share/foxhole/update-scratch.uc ./root/usr/share/foxhole/update-native.uc ./root/usr/share/foxhole/update-service.uc $(1)/usr/share/foxhole/
 	python3 $(CURDIR)/../../tools/install-base-policies.py --role "$(FOXHOLE_BASE_ROLE)" --version "$(PKG_VERSION)" \
 		--revision "$(PKG_RELEASE)" --source ./root/usr/share/foxhole --output "$(1)/usr/share/foxhole"
 	$(INSTALL_DATA) ./root/usr/share/foxhole/core-update-model.uc ./root/usr/share/foxhole/core-update-native.uc ./root/usr/share/foxhole/core-update-service.uc ./root/usr/share/foxhole/core-update-transaction.uc $(1)/usr/share/foxhole/
@@ -184,7 +184,7 @@ define Package/foxhole-openwrt-client/install
 	fi
 	$(INSTALL_DATA) ./root/usr/share/foxhole/client-observation.uc $(1)/usr/share/foxhole/
 	$(INSTALL_DATA) ./root/usr/share/foxhole/protocol-facts.uc $(1)/usr/share/foxhole/
-	$(INSTALL_DATA) ./root/usr/share/foxhole/device-model.uc $(1)/usr/share/foxhole/
+	$(INSTALL_DATA) ./root/usr/share/foxhole/device-model.uc ./root/usr/share/foxhole/hardware.uc ./root/usr/share/foxhole/luci-vpn.uc $(1)/usr/share/foxhole/
 	$(INSTALL_DATA) ./root/usr/share/foxhole/handoff.uc $(1)/usr/share/foxhole/
 	$(INSTALL_DATA) ./root/usr/share/foxhole/handoff-adapter.uc $(1)/usr/share/foxhole/
 	$(INSTALL_DATA) ./root/usr/share/foxhole/remote.uc $(1)/usr/share/foxhole/
@@ -251,7 +251,7 @@ define Package/foxhole-openwrt-client/install
 	$(INSTALL_DIR) $(1)/usr/share/licenses/foxhole-openwrt-client
 	$(INSTALL_DATA) ./licenses/FlagIcons-MIT.txt \
 		$(1)/usr/share/licenses/foxhole-openwrt-client/
-	$(INSTALL_DATA) ./licenses/TablerIcons-MIT.txt \
+	$(INSTALL_DATA) ./licenses/TablerIcons-MIT.txt ./licenses/Omarchy.txt \
 		$(1)/usr/share/licenses/foxhole-openwrt-client/
 	$(INSTALL_DATA) ./licenses/APK-tools-GPL2.txt ./licenses/MbedTLS-GPL2.txt ./licenses/zlib.txt ./licenses/SOURCE-OFFER.txt \
 		$(1)/usr/share/licenses/foxhole-openwrt-client/

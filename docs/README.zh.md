@@ -64,10 +64,14 @@
 
 <a id="whats-new"></a>
 
-> **🆕 更新内容 - 1.0.21 Beta (FLASH r1 · RAM r2)**
+> **🆕 更新内容 - 1.1.0 Beta (FLASH r1 · RAM r2)**
 >
-> - 新增家庭 VPN 服务器软件包。
-> - 修复安装和连接中的小问题。
+> - API 1.1.0 向应用提供 WAN、LAN 和 Wi-Fi 无线模块的信息，包括 LAN 的 DHCP 客户端和 WAN 的连接类型。可用指标取决于路由器型号和驱动程序。
+> - 更新了标志、加载动画和进度指示器。更新 FLASH 和托管 RAM 安装时会验证软件包，并保留回滚能力。
+> - 新增应用主题。
+> - 端口信息现在会反映 OpenWrt 的逻辑接口，包括 PPPoE 和属于 LAN 网桥的端口。在支持的路由器上，应用还会显示闪存的已用空间。
+> - 配对的应用可以重启路由器。启用 VPN 后，可在 LuCI 中查看 FoxHole VPN 接口及其防火墙区域。
+> - 按钮、检查和应用设置时使用更新后的指示器。空间不足时，适用于 FLASH 和托管 RAM 的安装程序会删除已验证的临时副本，并保留回滚软件包。
 
 <a id="quickstart"></a>
 
@@ -166,7 +170,7 @@ sh install.sh --bundle /tmp/bundle --manifest-sha256 HASH --hy2 --ram --apply
 表中列出的是硬件总容量。安装前，安装程序会检查具体型号及可用空间。
 
 <p align="center">
-  <img src="../media/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <img src="../media/readme/zh-CN/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
 </p>
 
 <a id="details"></a>

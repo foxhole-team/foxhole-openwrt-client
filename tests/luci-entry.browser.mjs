@@ -37,7 +37,7 @@ export async function runLuCIEntryChecks(browser, origin, luciSource) {
         const source=await fetch('/luci-static/resources/view/foxhole/'+(name==='panel'?'client':name)+'.js').then(r=>r.text());
         const loaderSource=await fetch(L.resource('foxhole/loader.js')).then(r=>r.text());
         const Loader=Function('baseclass','E','L',loaderSource)(L.Class,window.E,L);
-        const Type=Function('view','rpc','request','ui','E','L','pixelLoader',source)(L.view,rpc,L.Request,ui,window.E,L,new Loader());
+        const Type=Function('view','rpc','request','ui','E','L','foxLoader',source)(L.view,rpc,L.Request,ui,window.E,L,new Loader());
         // Stock View creates the loader and mounts the rendered view.
         new Type();
       },name);

@@ -1,6 +1,7 @@
 'use strict';
 
 import * as fs from 'fs';
+import * as scratch from './update-scratch.uc';
 import * as digest from 'digest';
 import * as model from './ram-update-model.uc';
 import * as updates from './update-model.uc';
@@ -237,6 +238,10 @@ function stage_candidate(archive,manifest,id) {
  if(!same(json(native_command('dump',[archive],maximum)),document))fail('PACKAGE_VERIFICATION_FAILED');
  let receipt={schema:1,id,version:manifest.version,releaseTag:manifest.releaseTag,sha256:manifest.sha256,bytes:manifest.bytes,
   installedBytes:document.info['installed-size'],root:directory+'/root',archive:directory+'/base.apk',policy,payload:document,recovery};
+ if (memory() < budget(receipt, {}).ramRequiredBytes) {
+  scratch.discard_extraction(receipt.root, document);
+  receipt.compact = true;
+ }
  write(directory+'/receipt.json',receipt);
  return {id,version:receipt.version,releaseTag:receipt.releaseTag,sha256:receipt.sha256,bytes:receipt.bytes,
   installedBytes:receipt.installedBytes,root:receipt.root,archive:receipt.archive,
@@ -247,7 +252,10 @@ function verified_candidate(value) {
  if(digest.sha256(raw(directory+'/receipt.json',524288,false))!=value.receiptSha256||receipt.id!=value.id||
   receipt.sha256!=value.sha256||receipt.version!=value.version||receipt.archive!=directory+'/base.apk'||receipt.root!=directory+'/root')fail('PACKAGE_VERIFICATION_FAILED');
  if(digest.sha256(raw(receipt.archive,model.maximum_apk_bytes,false))!=receipt.sha256)fail('PACKAGE_VERIFICATION_FAILED');
- native_command('verify',[directory+'/keys',receipt.archive],4096);verify_payload(directory,receipt.payload);
+ native_command('verify',[directory+'/keys',receipt.archive],4096);
+ if (receipt.compact == true) {
+  if (fs.lstat(receipt.root)) fail('PACKAGE_VERIFICATION_FAILED');
+ } else verify_payload(directory,receipt.payload);
  bootstrap.recheck(receipt.recovery,receipt,digest.sha256(sprintf('%J',receipt.payload)));return receipt;
 };
 function download(url,path,maximum) {
@@ -258,7 +266,7 @@ function download(url,path,maximum) {
 function publish_candidate(candidate,guard) {
  return transaction(()=>profile_locked(()=>{if(type(guard)!='function')fail('INVALID_REQUEST');guard();backup.guard();
   if(model.compare(candidate.version,current().version)<=0)fail('DOWNGRADE_REJECTED');
-  let value=state(),ctx=context();value.candidate={...candidate,binding:binding(ctx),checkedAtUptimeMs:now()};
+  let value=state(),ctx=context();require_resources(candidate,ctx);value.candidate={...candidate,binding:binding(ctx),checkedAtUptimeMs:now()};
   value.availability='AVAILABLE';value.availableVersion=candidate.version;value.lastCheckedAtUnixMs=time()*1000;
   value.failureReason=null;value.deviceDownloadRequired=false;value.relayEvidence=null;return save_state(value);}));
 };
@@ -797,7 +805,6 @@ export function run(id) {
     if(fetched.code!=0){record_check_failure(job,'DOWNLOAD_FAILED',fetched.network);fail('DOWNLOAD_FAILED');}
     progress(job,'VERIFYING','VERIFYING_PACKAGE',30);
     let candidate=stage_candidate(directory+'/base.apk',selected,id);require_job(job);
-    require_resources(candidate,context());
     publish_candidate(candidate,()=>require_job(job));
    }
    transaction(()=>{let value=state();value.coreCheckFailure=core_failure;

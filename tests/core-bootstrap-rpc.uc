@@ -1,3 +1,4 @@
+let luci_vpn = { register: () => true };
 let engine_service = { guard_mutation: () => {}, stop_intent: () => {} };
 import * as model from '/workspace/package/foxhole-openwrt-client/root/usr/share/foxhole/model.uc';
 import * as core_model from '/workspace/package/foxhole-openwrt-client/root/usr/share/foxhole/core-model.uc';

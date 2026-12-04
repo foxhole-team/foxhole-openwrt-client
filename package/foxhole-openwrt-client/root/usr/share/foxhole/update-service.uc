@@ -636,7 +636,12 @@ function perform_apply(job) {
         let tool=native.prepare_tool(),tx=native.prepare_transaction(job.jobId,value,prepared,world,tool);
         if(identities['foxhole-openwrt-client']?.cas!=tx.oldCas)model.fail('VERSION_IDENTITY_CONFLICT');
         if(!authorized(job)||!same(plan.binding,binding(context())))model.fail('STALE_PLAN');
-        resources(plan.budget,context());
+        let ready=context();
+        if (ready.flashAvailableBytes < plan.budget.flashRequiredBytes) {
+            let staged = native.staged_base_archives(job.jobId, tx, false);
+            resources({...plan.budget, flashRequiredBytes: max(plan.budget.reservedBytes,
+                plan.budget.flashRequiredBytes - min(staged, 2 * plan.budget.downloadBytes))}, ready);
+        } else resources(plan.budget, ready);
         job.installedBefore=before;job.packageIdentitiesBefore=identities;job.worldBefore=packages.world();job.worldMetadataBefore=world_current.metadata;job.nativeTransaction=tx;
         job.previousRegistry=old;job.protectedBefore=preserve();job.newPackageNames=map(tx.modules,item=>item.name);
         job.stateRevisionBefore=engine.update_state().revision;job.stateWithoutStopSha256=state_without_stop(engine.update_state());
@@ -680,7 +685,7 @@ function perform_apply(job) {
 		}
 		if(value.baseChanged)activate_base(plan.toVersion);
 		terminal(job,'SUCCEEDED');
-		try{prune_recovery_cache(value,job);}catch(_){}
+		try{native.staged_base_archives(job.jobId,tx,true);prune_recovery_cache(value,job);}catch(_){}
 		return public_job(job);
 	});
 };

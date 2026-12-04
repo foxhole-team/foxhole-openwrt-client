@@ -351,6 +351,14 @@ function rollback(journal,path,previous_version) {
  update_native.require_package_ready('RAM',previous_version);
  journal.phase='ROLLED_BACK';replace(path,journal,131072);
 };
+function verify_installed_policy(receipt) {
+ let policy_path=receipt.root+'/usr/share/foxhole/update-policy.json';
+ let modern_path=receipt.root+'/usr/share/foxhole/update-policy-v2.json';
+ let policy=update_model.policy_records(decode(policy_path,8192),fs.lstat(modern_path)?decode(modern_path,8192):null,
+  receipt.version,receipt.releaseTag);
+ if(!same(policy,receipt.policy))fail();
+ if(digest.sha256(raw(receipt.root+'/usr/share/foxhole/foxhole-openwrt-apk.pem',16384,false))!=update_model.signer_sha256)fail();
+};
 function preparation(job,journal,path) {
  let selected=job.plan.candidate,directory=RUNTIME+'/candidates/'+selected.id;
  if(!model.candidate(selected.id))fail();private_directory(directory);
@@ -365,15 +373,12 @@ function preparation(job,journal,path) {
  if(length(fs.glob(directory+'/keys/*')||[])!=1)fail();
  native('verify',[directory+'/keys',receipt.archive],4096);
  let document=json(native('dump',[receipt.archive],524288));update_model.metadata(document,receipt.version);
- if(!same(document,receipt.payload))fail();verify_payload(receipt.root,document);
+ if(!same(document,receipt.payload))fail();
+ if (receipt.compact == true) {
+  if (fs.lstat(receipt.root)) fail();
+ } else verify_payload(receipt.root,document);
  journal.bootstrap=bootstrap.journal(receipt.recovery,receipt,digest.sha256(sprintf('%J',document)));
  replace(path,journal,131072);
- let policy_path=receipt.root+'/usr/share/foxhole/update-policy.json';
- let modern_path=receipt.root+'/usr/share/foxhole/update-policy-v2.json';
- let policy=update_model.policy_records(decode(policy_path,8192),fs.lstat(modern_path)?decode(modern_path,8192):null,
-  receipt.version,receipt.releaseTag);
- if(!same(policy,receipt.policy))fail();
- if(digest.sha256(raw(receipt.root+'/usr/share/foxhole/foxhole-openwrt-apk.pem',16384,false))!=update_model.signer_sha256)fail();
  guard(job,false);
  let previous=job.previous,marker=decode(MARKER,4096);
  if(marker.schema!=1||marker.phase!='active'||marker.storage!='RAM'||!model.stage(marker.stage)||
@@ -401,7 +406,8 @@ function preparation(job,journal,path) {
  bind(previous.root,journal.lower);journal.lowerMounted=true;replace(path,journal,131072);
  copy_database(previous.root,work+'/upper');
  let cache_snapshot=native_cache_snapshot(previous.root);prepare_native_cache(previous.root,work+'/upper',cache_snapshot);
- if(!fs.rename(receipt.root,work+'/verified-base'))fail();mkdir(receipt.root,0o700);
+ if(receipt.compact != true && !fs.rename(receipt.root,work+'/verified-base'))fail();
+ mkdir(receipt.root,0o700);
  command(['/bin/mount','-t','overlay','overlay','-o','lowerdir='+journal.lower+',upperdir='+work+'/upper,workdir='+work+'/work',receipt.root],3000);
  journal.overlayMounted=true;replace(path,journal,131072);ram_backing(mount_rows(),receipt.root,0);
  let cache=receipt.root+'/.foxhole-apk-cache',input_archive=fs.lstat(receipt.archive);
@@ -415,6 +421,7 @@ function preparation(job,journal,path) {
  journal.retainedPackages=model.package_fence(before,after,previous.version,receipt.version);
  model.world_fence(journal.oldWorld,raw(receipt.root+'/etc/apk/world',65536,false));
  verify_payload(receipt.root,document);
+ verify_installed_policy(receipt);
  if(digest.sha256(raw(previous.root+'/lib/apk/db/installed',4194304,false))!=previous.stageDbSha256)fail();
  if(raw(previous.root+'/etc/apk/world',65536,false)!=journal.oldWorld)fail();
  let mounts=[];for(let target in public_targets(document)) {

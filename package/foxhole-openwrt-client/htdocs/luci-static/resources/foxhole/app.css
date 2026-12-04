@@ -179,8 +179,8 @@ html:lang(ru) .pin-loading-en, html:not(:lang(ru)) .pin-loading-ru { display: no
 .pin-input { position: absolute; inset: -6px 0; width: 100%; height: 48px; opacity: .02; border: 0; outline: 0; background: transparent; color: transparent; caret-color: transparent; cursor: text; }
 .pin-entry:focus-within .pin-dots { filter: brightness(1.35); }
 .pin-gate.is-loading .pin-dots { opacity: 0; transform: scale(.8); }
-.pin-entry > .foxhole-pixels { display: none; pointer-events: none; }
-.pin-gate.is-loading .pin-entry > .foxhole-pixels { display: block; position: absolute; inset: 0; margin: auto; }
+.pin-entry > .foxhole-orbit { display: none; pointer-events: none; }
+.pin-gate.is-loading .pin-entry > .foxhole-orbit { display: block; position: absolute; inset: 0; margin: auto; }
 .pin-gate.is-loading .pin-prompt { color: var(--fg); }
 .pin-gate.is-unlocking .pin-card { opacity: 0; transform: translateY(-7px) scale(.985); }
 .pin-gate.pin-rejected .pin-dots { animation: pin-shake .42s ease both; }
@@ -213,7 +213,7 @@ html:lang(ru) .pin-loading-en, html:not(:lang(ru)) .pin-loading-ru { display: no
 .vpn-button { color: var(--fg); }
 .compact-icon { width: 30px; height: 30px; }
 .compact-icon svg { width: 15px; height: 15px; }
-.content { flex: 1 0 auto; width: min(var(--content-max), 100%); margin: 0 auto; padding: 5px clamp(12px, 2vw, 22px) 0; }
+.content { flex: 1 0 auto; width: min(var(--content-max), 100%); margin: 0 auto; padding: 1px clamp(12px, 2vw, 22px) 0; }
 .intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .intro.is-collapsed { margin-bottom: 0; }
 .pixel-heading { display: flex; align-items: center; gap: 7px; min-width: 0; font-family: "Tiny5", "JetBrains Mono", monospace; font-size: 1.2rem; line-height: 1.15; letter-spacing: .02em; }
@@ -761,7 +761,7 @@ canvas[data-action] { cursor: pointer; }
 .choice-card:active { transform: scale(.98); }
 
 @media (min-width: 721px) {
-  .content { padding-top: 10px; }
+  .content { padding-top: 2px; }
   .chart-frame canvas { height: 112px; }
   .modal { width: min(calc(100% - 48px), 480px); }
   .modal:is(.view-settings-home, .view-interface-settings)[open] { height: fit-content; max-height: calc(var(--viewport-height) - 48px); }
@@ -908,7 +908,7 @@ canvas[data-action] { cursor: pointer; }
 .download-mark { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid currentColor; border-radius: 50%; color: var(--information); }
 .engine-budget { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .engine-budget dd { margin: 0; }
-.engine-progress { width: 100%; accent-color: var(--accent); }
+
 
 .license-agreement h3 { margin: 0 0 .75rem; font-size: .85rem; line-height: 1.5; }
 .license-agreement-scroll { max-block-size: min(40dvh, 22rem); overflow: auto; overscroll-behavior: contain; padding-inline-end: .5rem; }
@@ -981,7 +981,7 @@ html[dir="rtl"] :is(.row-chevron, .choice-chevron, .control-card-chevron, svg:ha
 .vpn-server-info svg { flex: 0 0 18px; width: 18px; height: 18px; }
 .vpn-server-plan { display: grid; gap: 8px; margin-top: 18px; }
 .vpn-server-plan p { margin: 0; }
-.vpn-server-progress { width: 100%; height: 12px; accent-color: var(--success); }
+
 
 .modal-panel:is([data-modal-view="settings-home"], [data-modal-view="interface-settings"]) { container: settings-view / inline-size; }
 @media (min-width: 960px) {
@@ -1024,3 +1024,5 @@ html[dir="rtl"] :is(.row-chevron, .choice-chevron, .control-card-chevron, svg:ha
 .update-details:has(> .update-checking:only-child) { align-content: center; }
 .update-details .update-versions { margin: 0; }
 .update-details .update-result { gap: 8px; padding-block: 12px; }
+
+#status-section-body[hidden] + .entity-section { margin-top: 0; }

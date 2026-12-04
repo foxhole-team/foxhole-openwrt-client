@@ -64,10 +64,14 @@ connections. Compact installations use a separate client module for each selecte
 
 <a id="whats-new"></a>
 
-> **🆕 What's new - 1.0.21 Beta (FLASH r1 · RAM r2)**
+> **🆕 What's new - 1.1.0 Beta (FLASH r1 · RAM r2)**
 >
-> - Added a package for Home VPN Server.
-> - Fixed minor installation and connection issues.
+> - API 1.1.0 reports WAN, LAN and Wi-Fi radio details to the apps, including DHCP clients on the LAN and the WAN connection type. Available readings depend on the router model and drivers.
+> - Updated the logo, spinners and progress indicators. Updates for FLASH and managed RAM installations verify the package and preserve the option to roll back.
+> - Added new app themes.
+> - Port details now reflect the logical OpenWrt interface, including PPPoE and ports that belong to a LAN bridge. The apps also show flash usage on supported routers.
+> - A paired app can reboot the router. After VPN activation, LuCI shows the FoxHole VPN interface and its firewall zone.
+> - Buttons, checks and settings changes use the updated indicators. When space is low, the installer for FLASH and managed RAM removes verified temporary copies and keeps the rollback package.
 
 <a id="quickstart"></a>
 
@@ -167,7 +171,7 @@ packages; exact-build checks and expiry are documented in [Release](docs/RELEASE
 The table lists total hardware capacity. The installer checks available space and the exact board before changing the router.
 
 <p align="center">
-  <img src="media/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <img src="media/readme/en/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
 </p>
 
 <a id="details"></a>

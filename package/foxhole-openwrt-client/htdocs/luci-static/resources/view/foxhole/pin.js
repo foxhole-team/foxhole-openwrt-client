@@ -2,7 +2,7 @@
 'require rpc';
 'require request';
 'require view';
-'require foxhole.loader as pixelLoader';
+'require foxhole.loader as foxLoader';
 
 const setPin = rpc.declare({
 	object: 'foxhole.admin', method: 'set_pin', params: ['newPin', 'licenseAccepted', 'licenseVersion', 'initialAutoUpdateEnabled'],
@@ -15,7 +15,7 @@ const languages = ['ru', 'en', 'ja', 'de', 'fr', 'es', 'zh'];
 
 return view.extend({
 	load: function() {
-  pixelLoader.mount();
+  foxLoader.mount();
 		return Promise.all([...languages.map(language =>
 			request.get(L.resource('foxhole/locales/' + language + '.json'),
 				{ cache: false }).then(response => response.json())), packageStatus()]);

@@ -1,3 +1,4 @@
+let luci_vpn = { register: () => true };
 let deferred_stop = false, stop_intents = 0, guard_calls = 0, busy_inside_lock = false;
 let engine_service = { guard_mutation: () => {guard_calls++; if(busy_inside_lock && guard_calls>1)die('engine_busy');}, stop_intent: () => {stop_intents++;},
  defer_stop_for_update: () => deferred_stop };

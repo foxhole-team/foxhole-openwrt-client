@@ -87,12 +87,12 @@ exit "$FETCH_STATUS"
 }
 test('native hint role admits 235-asset metadata at the observed size and at the exact 1 MiB bound', () => {
   assert.equal(Number(source.match(/const RELEASE_METADATA_BYTES\s*=\s*([0-9]+)/)?.[1]), maximum);
-  for (const bytes of [393177, maximum]) assert.equal(native(release(bytes)).run(), 'v1.0.1');
+  for (const bytes of [393177, maximum]) assert.equal(native(release(bytes)).run().tag_name, 'v1.0.1');
   const oversized = native(release(maximum + 1));
   assert.throws(() => oversized.run(), /PACKAGE_VERIFICATION_FAILED/); assert.equal(oversized.counts().payloadReads, 0);
 });
 test('native hint retains the existing process reserve before fetch and before JSON parsing', () => {
-  assert.equal(native(release(393177)).run(), 'v1.0.1');
+  assert.equal(native(release(393177)).run().tag_name, 'v1.0.1');
   for (const memory of [[requiredMemory - 1024], [null]]) {
     const fixture = native(release(393177), memory);
     assert.throws(() => fixture.run(), /NO_SPACE/); assert.equal(fixture.counts().fetches, 0);
@@ -136,6 +136,6 @@ test('actual published release receipt passes without distributing its operation
     const raw = await readFile(path, 'utf8');
     assert.equal(createHash('sha256').update(raw).digest('hex'), '4d3fbf940ee914683385cb5158024438a510acd74096d06ad6c9d4aaac0b9b75');
     const value = JSON.parse(raw); assert.equal(value.assets.length, 235);
-    assert.equal(native(raw).run(), 'v1.0.1');
+    assert.equal(native(raw).run().tag_name, 'v1.0.1');
     const result = await download(raw); assert.equal(result.status, 0); assert.equal(result.raw, raw);
   });

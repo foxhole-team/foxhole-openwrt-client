@@ -1,0 +1,388 @@
+html[data-palette]:not([data-palette="foxhole.existing"]) {
+  --soft-line: var(--surface-active);
+  --field: var(--surface);
+  --modal-top: var(--surface);
+  --modal-bottom: var(--bg);
+  --surface-hover: var(--surface-active);
+  --primary-bg: var(--accent);
+  --primary-hover: var(--strong-line);
+  --chart-a: var(--success);
+  --chart-label: var(--muted);
+  --chart-grid-line: var(--line);
+  --chart-mono-a: var(--fg);
+  --chart-mono-b: var(--muted);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --topbar-tint: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+html[data-palette="foxhole.mint-arcade-night"], .color-preview[data-palette="foxhole.mint-arcade-night"] {
+  color-scheme: dark;
+  --bg: #1B1E34;
+  --fg: #FFEB99;
+  --surface: #294151;
+  --muted: #ABE0C5;
+  --line: #72B4A3;
+  --accent: #ABE0C5;
+  --surface-active: #355D68;
+  --strong-line: #ABE0C5;
+  --brand-secondary: #B0D5CB;
+  --primary-fg: #1B1E34;
+  --success: #ABE0C5;
+  --danger: #F0C1C4;
+  --warning: #FFD581;
+  --information: #96D7E6;
+  --chart-b: #B7CDFB;
+  --fox-logo: url("./assets/fox-foxhole-mint-arcade-night.webp");
+  --default: #ABE0C5; --default-ink: #1B1E34;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-palette="foxhole.mint-arcade-day"], .color-preview[data-palette="foxhole.mint-arcade-day"] {
+  color-scheme: light;
+  --bg: #ABE0C5;
+  --fg: #1B1E34;
+  --surface: #D3EFE1;
+  --muted: #355D68;
+  --line: #468273;
+  --accent: #355D68;
+  --surface-active: #BDE7D2;
+  --strong-line: #355D68;
+  --brand-secondary: #366458;
+  --primary-fg: #FFEB99;
+  --success: #266847;
+  --danger: #AC2A34;
+  --warning: #7E5400;
+  --information: #1C6476;
+  --chart-b: #0D4FDA;
+  --fox-logo: url("./assets/fox-foxhole-mint-arcade-day.webp");
+  --default: #355D68; --default-ink: #FFEB99;
+  --mint: #ABE0C5; --mint-ink: #FFFFFF;
+  --coral: #D9626B; --coral-ink: #FFFFFF;
+  --gold: #FFD581; --gold-ink: #FFFFFF;
+  --blue: #89B4FA; --blue-ink: #FFFFFF;
+}
+
+html[data-palette="omarchy.catppuccin-mocha"], .color-preview[data-palette="omarchy.catppuccin-mocha"] {
+  color-scheme: dark;
+  --bg: #1E1E2E;
+  --fg: #CDD6F4;
+  --surface: #313244;
+  --muted: #BAC2DE;
+  --line: #9294A1;
+  --accent: #8FB8FA;
+  --surface-active: #45475A;
+  --strong-line: #8FB8FA;
+  --brand-secondary: #B4B6C1;
+  --primary-fg: #000000;
+  --success: #A6E3A1;
+  --danger: #F59DB5;
+  --warning: #F9E2AF;
+  --information: #94E2D5;
+  --chart-b: #8FB8FA;
+  --fox-logo: url("./assets/fox-omarchy-catppuccin-mocha.webp");
+  --default: #89B4FA; --default-ink: #000000;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-palette="omarchy.everforest"], .color-preview[data-palette="omarchy.everforest"] {
+  color-scheme: dark;
+  --bg: #2D353B;
+  --fg: #D3C6AA;
+  --surface: #343F44;
+  --muted: #ACB6AE;
+  --line: #8C9396;
+  --accent: #85BEB7;
+  --surface-active: #3D484D;
+  --strong-line: #85BEB7;
+  --brand-secondary: #B0B4B6;
+  --primary-fg: #000000;
+  --success: #A7C080;
+  --danger: #ECA0A1;
+  --warning: #DBBC7F;
+  --information: #85C193;
+  --chart-b: #85BEB7;
+  --fox-logo: url("./assets/fox-omarchy-everforest.webp");
+  --default: #7FBBB3; --default-ink: #000000;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-palette="omarchy.white"], .color-preview[data-palette="omarchy.white"] {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --fg: #000000;
+  --surface: #F5F5F5;
+  --muted: #000000;
+  --line: #858585;
+  --accent: #686868;
+  --surface-active: #E8E8E8;
+  --strong-line: #686868;
+  --brand-secondary: #686868;
+  --primary-fg: #FFFFFF;
+  --success: #216E3A;
+  --danger: #B3261E;
+  --warning: #815700;
+  --information: #005A86;
+  --chart-b: #174EA6;
+  --fox-logo: url("./assets/fox-omarchy-white.webp");
+  --default: #6E6E6E; --default-ink: #FFFFFF;
+  --mint: #ABE0C5; --mint-ink: #FFFFFF;
+  --coral: #D9626B; --coral-ink: #FFFFFF;
+  --gold: #FFD581; --gold-ink: #FFFFFF;
+  --blue: #89B4FA; --blue-ink: #FFFFFF;
+}
+
+html[data-palette="omarchy.flexoki-light"], .color-preview[data-palette="omarchy.flexoki-light"] {
+  color-scheme: light;
+  --bg: #FFFCF0;
+  --fg: #100F0F;
+  --surface: #F2EFE4;
+  --muted: #403E3C;
+  --line: #84827E;
+  --accent: #205EA6;
+  --surface-active: #E6E4D9;
+  --strong-line: #205EA6;
+  --brand-secondary: #676662;
+  --primary-fg: #FFFFFF;
+  --success: #216E3A;
+  --danger: #B3261E;
+  --warning: #815700;
+  --information: #005A86;
+  --chart-b: #174EA6;
+  --fox-logo: url("./assets/fox-omarchy-flexoki-light.webp");
+  --default: #205EA6; --default-ink: #FFFFFF;
+  --mint: #ABE0C5; --mint-ink: #FFFFFF;
+  --coral: #D9626B; --coral-ink: #FFFFFF;
+  --gold: #FFD581; --gold-ink: #FFFFFF;
+  --blue: #89B4FA; --blue-ink: #FFFFFF;
+}
+
+html[data-palette="omarchy.catppuccin-latte"], .color-preview[data-palette="omarchy.catppuccin-latte"] {
+  color-scheme: light;
+  --bg: #EFF1F5;
+  --fg: #4C4F69;
+  --surface: #E3E4E8;
+  --muted: #5C5F77;
+  --line: #7C7F8C;
+  --accent: #1B5AD9;
+  --surface-active: #DCE0E8;
+  --strong-line: #1B5AD9;
+  --brand-secondary: #61636D;
+  --primary-fg: #FFFFFF;
+  --success: #216E3A;
+  --danger: #B3261E;
+  --warning: #815700;
+  --information: #005A86;
+  --chart-b: #174EA6;
+  --fox-logo: url("./assets/fox-omarchy-catppuccin-latte.webp");
+  --default: #1E66F5; --default-ink: #FFFFFF;
+  --mint: #ABE0C5; --mint-ink: #FFFFFF;
+  --coral: #D9626B; --coral-ink: #FFFFFF;
+  --gold: #FFD581; --gold-ink: #FFFFFF;
+  --blue: #89B4FA; --blue-ink: #FFFFFF;
+}
+
+html[data-palette="omarchy.rose-pine-dawn"], .color-preview[data-palette="omarchy.rose-pine-dawn"] {
+  color-scheme: light;
+  --bg: #FAF4ED;
+  --fg: #575279;
+  --surface: #EDE7E1;
+  --muted: #696580;
+  --line: #878393;
+  --accent: #406F77;
+  --surface-active: #F2E9E1;
+  --strong-line: #406F77;
+  --brand-secondary: #6A6773;
+  --primary-fg: #FFFFFF;
+  --success: #216E3A;
+  --danger: #B3261E;
+  --warning: #815700;
+  --information: #005A86;
+  --chart-b: #174EA6;
+  --fox-logo: url("./assets/fox-omarchy-rose-pine-dawn.webp");
+  --default: #56949F; --default-ink: #FFFFFF;
+  --mint: #ABE0C5; --mint-ink: #FFFFFF;
+  --coral: #D9626B; --coral-ink: #FFFFFF;
+  --gold: #FFD581; --gold-ink: #FFFFFF;
+  --blue: #89B4FA; --blue-ink: #FFFFFF;
+}
+
+html[data-palette="omarchy.tokyo-night"], .color-preview[data-palette="omarchy.tokyo-night"] {
+  color-scheme: dark;
+  --bg: #1A1B26;
+  --fg: #A9B1D6;
+  --surface: #24283B;
+  --muted: #B4BEE6;
+  --line: #6E769A;
+  --accent: #7AA2F7;
+  --surface-active: #292E42;
+  --strong-line: #7AA2F7;
+  --brand-secondary: #8F95B1;
+  --primary-fg: #000000;
+  --success: #9ECE6A;
+  --danger: #FF8C9D;
+  --warning: #E0AF68;
+  --information: #71C8DD;
+  --chart-b: #7AA2F7;
+  --fox-logo: url("./assets/fox-omarchy-tokyo-night.webp");
+  --default: #7AA2F7; --default-ink: #000000;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-palette="omarchy.nord"], .color-preview[data-palette="omarchy.nord"] {
+  color-scheme: dark;
+  --bg: #2E3440;
+  --fg: #D8DEE9;
+  --surface: #3B4252;
+  --muted: #B4BCC9;
+  --line: #9299A4;
+  --accent: #A7BED4;
+  --surface-active: #434C5E;
+  --strong-line: #A7BED4;
+  --brand-secondary: #B7BCC3;
+  --primary-fg: #000000;
+  --success: #9ECE6A;
+  --danger: #FFA1AF;
+  --warning: #E2B471;
+  --information: #71C8DD;
+  --chart-b: #9FBCF9;
+  --fox-logo: url("./assets/fox-omarchy-nord.webp");
+  --default: #81A1C1; --default-ink: #000000;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-palette="omarchy.gruvbox"], .color-preview[data-palette="omarchy.gruvbox"] {
+  color-scheme: dark;
+  --bg: #282828;
+  --fg: #D4BE98;
+  --surface: #3C3836;
+  --muted: #C5B8A0;
+  --line: #9F958D;
+  --accent: #9BC1B8;
+  --surface-active: #504945;
+  --strong-line: #9BC1B8;
+  --brand-secondary: #BFB8B3;
+  --primary-fg: #000000;
+  --success: #9ECE6A;
+  --danger: #FF9EAC;
+  --warning: #E1B26D;
+  --information: #71C8DD;
+  --chart-b: #9CBAF9;
+  --fox-logo: url("./assets/fox-omarchy-gruvbox.webp");
+  --default: #7DAEA3; --default-ink: #000000;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-palette] :is(.brand img, .pin-logo) { content: var(--fox-logo, url("./assets/fox-brand.webp")); }
+html[data-palette="foxhole.existing"].theme-dark :is(.brand img, .pin-logo) { filter: grayscale(1); }
+
+html[data-legacy-theme="dark"][data-palette="foxhole.existing"],
+html[data-legacy-theme="dark"] .color-preview[data-palette="foxhole.existing"] {
+  --bg: #000000; --surface-active: #1c1c1c; --muted: #777777; --fg: #ffffff;
+  --default: #ffffff; --default-ink: #000000;
+  --mint: #ffffff; --mint-ink: #000000;
+  --coral: #ffffff; --coral-ink: #000000;
+  --gold: #ffffff; --gold-ink: #000000;
+  --blue: #ffffff; --blue-ink: #000000;
+}
+
+html[data-legacy-theme="foxhole"][data-palette="foxhole.existing"],
+html[data-legacy-theme="foxhole"] .color-preview[data-palette="foxhole.existing"] {
+  --bg: #0b0a08; --surface-active: #30281c; --muted: #b49a76; --fg: #f0e6d6;
+  --default: #F07A14; --default-ink: #150A02;
+  --mint: #ABE0C5; --mint-ink: #000000;
+  --coral: #D9626B; --coral-ink: #000000;
+  --gold: #FFD581; --gold-ink: #000000;
+  --blue: #89B4FA; --blue-ink: #000000;
+}
+
+html[data-legacy-theme="light"][data-palette="foxhole.existing"],
+html[data-legacy-theme="light"] .color-preview[data-palette="foxhole.existing"] {
+  --bg: #f2e8d5; --surface-active: #e7d8be; --muted: #665440; --fg: #2a2118;
+  --default: #A94E00; --default-ink: #FFFFFF;
+  --mint: #ABE0C5; --mint-ink: #FFFFFF;
+  --coral: #D9626B; --coral-ink: #FFFFFF;
+  --gold: #FFD581; --gold-ink: #FFFFFF;
+  --blue: #89B4FA; --blue-ink: #FFFFFF;
+}
+
+html[data-palette][data-accent="default"], .color-preview[data-palette][data-accent="default"] {
+  --accent: var(--default); --primary-fg: var(--default-ink);
+}
+
+html[data-palette][data-accent="mint"], .color-preview[data-palette][data-accent="mint"] {
+  --accent: var(--mint); --primary-fg: var(--mint-ink);
+}
+
+html[data-palette][data-accent="coral"], .color-preview[data-palette][data-accent="coral"] {
+  --accent: var(--coral); --primary-fg: var(--coral-ink);
+}
+
+html[data-palette][data-accent="gold"], .color-preview[data-palette][data-accent="gold"] {
+  --accent: var(--gold); --primary-fg: var(--gold-ink);
+}
+
+html[data-palette][data-accent="blue"], .color-preview[data-palette][data-accent="blue"] {
+  --accent: var(--blue); --primary-fg: var(--blue-ink);
+}
+
+html[data-palette][data-accent]:not([data-accent="default"]),
+html[data-palette="foxhole.existing"][data-accent="default"]:not([data-legacy-theme="dark"]) {
+  --primary-bg: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.color-preview { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 9px; gap: 2px; flex: none; align-items: center; }
+.color-preview i { display: block; width: 9px; height: 9px; border-radius: 1px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 25%, transparent); }
+.swatch-bg { background: var(--bg); }
+.swatch-surface-active { background: var(--surface-active); }
+.swatch-muted { background: var(--muted); }
+.swatch-fg { background: var(--fg); }
+.swatch-accent { background: var(--accent); }
+.color-picker { max-inline-size: 76%; }
+.color-picker .setting-picker-trigger { width: max-content; max-width: 100%; grid-template-columns: max-content minmax(0, 1fr) 12px; }
+.color-picker .setting-picker-value { white-space: nowrap; }
+@media (max-width: 360px) {
+  .setting-row:has(.color-picker) { flex-wrap: wrap; }
+  .setting-row:has(.color-picker) .setting-copy { flex: 1 1 auto; }
+  .color-picker { max-inline-size: 100%; margin-inline-start: auto; }
+}
+.color-picker .setting-picker-trigger:disabled { opacity: 1; }
+.color-picker .setting-picker-trigger:disabled > svg { visibility: hidden; }
+.setting-picker-menu.color-menu { min-inline-size: 0; inline-size: max-content; overflow: auto; overscroll-behavior: contain; }
+.setting-picker-menu.color-menu button { grid-template-columns: max-content minmax(0, 1fr) 12px; min-width: 0; }
+.setting-picker-menu.color-menu button[aria-selected="true"]::after { content: "✓" / ""; color: var(--accent); }
+.setting-picker-menu.color-menu button span:last-child { white-space: nowrap; overflow-wrap: normal; }
+
+.setting-picker-menu.color-narrow button {
+  grid-template-columns: minmax(0, 1fr) 12px;
+  grid-template-areas: "label selected" "colors selected";
+  row-gap: 3px;
+}
+.setting-picker-menu.color-narrow button span:last-child { grid-area: label; white-space: normal; }
+.setting-picker-menu.color-narrow .color-preview { grid-area: colors; justify-self: start; }
+.setting-picker-menu.color-narrow button[aria-selected="true"]::after { grid-area: selected; }
+
+/* Coat material follows the selected accent. */
+html[data-palette][data-accent="mint"], .color-preview[data-accent="mint"] { --fox-logo:url("./assets/coat-abe0c5.webp"); }
+html[data-palette][data-accent="coral"], .color-preview[data-accent="coral"] { --fox-logo:url("./assets/coat-d9626b.webp"); }
+html[data-palette][data-accent="gold"], .color-preview[data-accent="gold"] { --fox-logo:url("./assets/coat-ffd581.webp"); }
+html[data-palette][data-accent="blue"], .color-preview[data-accent="blue"] { --fox-logo:url("./assets/coat-89b4fa.webp"); }
+html[data-legacy-theme="light"][data-palette="foxhole.existing"][data-accent="default"] { --fox-logo:url("./assets/coat-a94e00.webp"); }
+html[data-legacy-theme="dark"][data-palette="foxhole.existing"] { --fox-logo:url("./assets/coat-ededed.webp"); }

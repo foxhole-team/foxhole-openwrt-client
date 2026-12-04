@@ -3,9 +3,9 @@
 
 return baseclass.extend({
   mount: function(label) {
-    if (!document.getElementById('foxhole-pixel-loader-style')) {
-      document.head.appendChild(E('link',{id:'foxhole-pixel-loader-style',rel:'stylesheet',
-        href:L.resource('foxhole/pixel-loader.css')+'?v=1.0.21-r1-ui32'}));
+    if (!document.getElementById('foxhole-loading-style')) {
+      document.head.appendChild(E('link',{id:'foxhole-loading-style',rel:'stylesheet',
+        href:L.resource('foxhole/loading.css')+'?v=1.1.0-r1-ui35'}));
     }
     const pending=document.querySelector('#view > .spinning');
     if (pending) {

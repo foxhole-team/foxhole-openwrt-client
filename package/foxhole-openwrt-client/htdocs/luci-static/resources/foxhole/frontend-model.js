@@ -240,6 +240,8 @@ export function normalizedState(next) {
     ? next.sites.map(normalizeSite).filter(Boolean) : [];
   return {
     ...next,
+    panelAppearance: Number.isSafeInteger(next.panelAppearance?.revision) && next.panelAppearance.revision >= 0 &&
+      typeof next.panelAppearance.hidePairedDevices === 'boolean' ? next.panelAppearance : null,
     settings: normalizeSettings(next.settings),
     countries,
     devices,

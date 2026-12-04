@@ -64,10 +64,14 @@ OpenWrt ルーター向けの VPN プロファイル、ルーティングルー�
 
 <a id="whats-new"></a>
 
-> **🆕 新機能 - 1.0.21 Beta (FLASH r1 · RAM r2)**
+> **🆕 新機能 - 1.1.0 Beta (FLASH r1 · RAM r2)**
 >
-> - 自宅用 VPN サーバーのパッケージを追加しました。
-> - インストールと接続に関する軽微な不具合を修正しました。
+> - API 1.1.0 では、WAN、LAN、Wi-Fi 無線モジュールの情報をアプリに提供します。LAN では DHCP クライアント、WAN では接続方式を確認できます。取得できる項目はルーターの機種とドライバーによって異なります。
+> - ロゴ、読み込み中のアニメーション、進捗表示を更新しました。FLASH と管理対象 RAM の更新ではパッケージを検証し、以前のバージョンに戻せる状態を保ちます。
+> - アプリに新しいテーマを追加しました。
+> - ポート情報に OpenWrt の論理インターフェースが反映され、PPPoE や LAN ブリッジに属するポートにも対応します。対応ルーターでは、アプリでフラッシュメモリの使用量も確認できます。
+> - ペアリング済みのアプリからルーターを再起動できます。VPN を有効にすると、LuCI に FoxHole VPN インターフェースとそのファイアウォールゾーンが表示されます。
+> - ボタン、チェック、設定の適用時の表示を更新しました。空き容量が少ない場合、FLASH と管理対象 RAM のインストーラーは検証済みの一時コピーを削除し、復元用パッケージを保持します。
 
 <a id="quickstart"></a>
 
@@ -166,7 +170,7 @@ sh install.sh --bundle /tmp/bundle --manifest-sha256 HASH --hy2 --ram --apply
 表には総容量を記載しています。インストール前に機種と空き容量を確認します。
 
 <p align="center">
-  <img src="../media/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <img src="../media/readme/ja/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
 </p>
 
 <a id="details"></a>

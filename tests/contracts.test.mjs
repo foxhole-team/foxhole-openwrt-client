@@ -7,11 +7,11 @@ import { functionBody, hostHarness, modelPath, packageRoot, panelRoot,
 const readMethods = ['vpnServer.plan', 'vpnServer.job', 'diagnostics.logs', 'diagnostics.journal', 'backup.export', 'backup.validate', 'backup.status', 'updates.deviceStatus', 'updates.status', 'updates.plan', 'updates.job', 'engines.status', 'engines.plan', 'engines.job', 'package.status', 'unlock', 'lock', 'state', 'telemetry', 'routing.test', 'server.test',
   'server.get', 'client.get', 'client.status', 'device.resolve', 'device.list',
   'pair.unlock', 'pair.list', 'phone.status', 'phone.capabilities', 'phone.resolve'];
-const writeMethods = ['vpnServer.set', 'backup.apply', 'updates.deviceBegin', 'updates.deviceChunk', 'updates.deviceFinish', 'updates.check', 'updates.apply', 'updates.settings', 'engines.apply', 'setup.reset', 'settings', 'server.save', 'server.delete',
+const writeMethods = ['settings.pairingsVisibility', 'router.reboot', 'vpnServer.set', 'backup.apply', 'updates.deviceBegin', 'updates.deviceChunk', 'updates.deviceFinish', 'updates.check', 'updates.apply', 'updates.settings', 'engines.apply', 'setup.reset', 'settings', 'server.save', 'server.delete',
   'server.start', 'server.stop', 'client.save', 'client.update', 'client.access',
   'client.delete', 'pin.change', 'pair.create', 'pair.revoke', 'phone.provision',
   'phone.handoff'];
-const mobileMethods = ['setup.reset', 'pair.create', 'pair.unlock', 'pair.list', 'pair.revoke',
+const mobileMethods = ['router.reboot', 'setup.reset', 'pair.create', 'pair.unlock', 'pair.list', 'pair.revoke',
   'phone.status', 'phone.provision', 'phone.capabilities', 'phone.handoff', 'phone.resolve'];
 
 test('LuCI declarations match RPC names, arguments and ACL scopes', async () => {
@@ -689,7 +689,7 @@ test('status hiding is presentational and client export actions are explicit', a
   assert.match(functionBody(app, 'appearance'),
     /node\.hidden = next\.hideRouterStatus/);
   const poll = functionBody(app, 'poll');
-  assert.match(poll, /api\('telemetry'\)/);
+  assert.match(poll, /api\('telemetry', \{currentOnly: false\}\)/);
   assert.match(poll, /charts\.update\(payload\)/);
   assert.doesNotMatch(poll, /hideRouterStatus/);
   assert.doesNotMatch(app, /'server\.saved'|entity-endpoint|data-server-control-endpoint/);
@@ -729,7 +729,7 @@ test('settings views share one bounded modal height with scrollable help', async
       .map((match) => match[1]), actions, name);
     assert.equal([...template.matchAll(/\bid="language-select"/g)].length, languageRows, name);
     assert.equal([...template.matchAll(/class="setting-row\b/g)].length,
-      settings.length + actions.length + languageRows + (name === 'settings-home' ? 1 : 0), name);
+      settings.length + actions.length + languageRows + (name === 'settings-home' ? 1 : 3), name);
   }
   const help = shell.split('id="tpl-help"')[1].split('</template>')[0];
   assert.match(help, /class="modal-panel" data-modal-view="help"/);

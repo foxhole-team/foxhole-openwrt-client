@@ -2,6 +2,7 @@
 
 import * as ram_metadata from './ram-update-model.uc';
 import * as fs from 'fs';
+import * as scratch from './update-scratch.uc';
 import * as ubus from 'ubus';
 import * as digest from 'digest';
 import * as guard from './update-model.uc';
@@ -156,6 +157,13 @@ export function base(tag,directory,keys_dir,indexed) {
 	if (embedded.releaseTag != tag || registry.hash_file(directory + '/extracted' + KEY) != SIGNER_PUBLIC_PEM_SHA256) guard.fail('PACKAGE_VERIFICATION_FAILED');
 	let catalog_raw = public_raw(directory + '/extracted/usr/share/foxhole/engine-catalog.json',262144);
 	let catalog = engines.catalog(decode(catalog_raw));
+	// Both authenticated input archives remain available to the isolated transaction.
+	scratch.discard_extraction(directory + '/extracted', payload);
+	for (let copy in [directory + '/fetched/' + filename, directory + '/' + filename]) {
+		let info = fs.lstat(copy);
+		if (info?.type != 'file' || info.uid != 0 || (info.mode & 0o022) ||
+		    info.size != row['file-size'] || !fs.unlink(copy)) guard.fail('PACKAGE_VERIFICATION_FAILED');
+	}
 	return { archive, index, filename, version:row.version, nativeId:row.hashes, sha256:registry.hash_file(archive),
 		archiveBytes:row['file-size'],installedBytes:payload.info['installed-size'],
 		indexSha256:registry.hash_file(index),catalog,catalogSha256:digest.sha256(catalog_raw),
@@ -421,6 +429,30 @@ export function verify_transaction(id,tx) {
  let unique=[];for(let path in indices)if(index(unique,path)<0)push(unique,path);
  if(raw_role(tx.repositories,8192,null,true)!=join('\n',unique)+'\n')guard.fail('RECOVERY_REQUIRED');
  native_args(tx,false,tx.beforeSha256);stage_tool(tx.tool);
+};
+// Only bytes already present in both verified FLASH copies count toward the download budget.
+export function staged_base_archives(id, tx, release_copies) {
+	if (!match(id || '', /^update-job-[a-f0-9]{32}$/)) guard.fail('RECOVERY_REQUIRED');
+	let counted = {}, total = 0;
+	for (let item in [tx.oldBase, tx.newBase]) {
+		if (!sha(item.sha256) || !ram_metadata.version(item.version) ||
+		    item.filename != 'foxhole-openwrt-client-' + item.version + '.apk' ||
+		    item.archive != CACHE + '/job-' + id + '/assets/' + item.filename)
+			guard.fail('RECOVERY_REQUIRED');
+		let original = CACHE + '/' + item.sha256;
+		if (counted[item.archive]) continue;
+		for (let path in [original, item.archive]) {
+			if (counted[path]) continue;
+			let info = regular(path,8388608,item.archiveBytes,true);
+			if (registry.hash_file(path) != item.sha256) guard.fail('RECOVERY_REQUIRED');
+			counted[path] = true;
+			total += info.size;
+		}
+	}
+	if (release_copies)
+		for (let path in keys(counted))
+			if (index(path, CACHE + '/job-' + id + '/assets/') == 0 && !fs.unlink(path)) guard.fail('RECOVERY_REQUIRED');
+	return total;
 };
 export function prepare_transaction(id,value,prepared,world,tool) {
  if(!match(id||'',/^update-job-[a-f0-9]{32}$/))guard.fail('PACKAGE_VERIFICATION_FAILED');

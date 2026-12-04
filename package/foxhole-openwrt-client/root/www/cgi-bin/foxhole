@@ -13,7 +13,7 @@ const ACTIONS = [
 	'updates.status', 'updates.check', 'updates.plan', 'updates.apply', 'updates.job', 'updates.settings',
 	'updates.deviceBegin', 'updates.deviceChunk', 'updates.deviceStatus', 'updates.deviceFinish',
 	'engines.status', 'engines.plan', 'engines.apply', 'engines.job',
-	'unlock', 'lock', 'state', 'telemetry', 'settings', 'package.status', 'setup.reset', 'diagnostics.logs', 'diagnostics.journal',
+	'unlock', 'lock', 'state', 'telemetry', 'settings', 'settings.pairingsVisibility', 'package.status', 'setup.reset', 'router.reboot', 'diagnostics.logs', 'diagnostics.journal',
 	'routing.test', 'server.test', 'server.save', 'server.get', 'server.start',
 	'server.stop', 'server.delete',
 	'client.save', 'client.update', 'client.access', 'client.get', 'client.delete', 'client.status',

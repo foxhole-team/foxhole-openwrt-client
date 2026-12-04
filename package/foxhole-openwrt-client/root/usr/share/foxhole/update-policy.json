@@ -7,6 +7,6 @@
     "x86/64",
     "mediatek/filogic"
   ],
-  "releaseTag": "v1.0.21",
-  "packageVersion": "1.0.21-r1"
+  "releaseTag": "v1.1.0",
+  "packageVersion": "1.1.0-r1"
 }

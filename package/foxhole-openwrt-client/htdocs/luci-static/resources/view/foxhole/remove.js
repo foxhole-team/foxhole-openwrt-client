@@ -3,7 +3,7 @@
 'require request';
 'require ui';
 'require view';
-'require foxhole.loader as pixelLoader';
+'require foxhole.loader as foxLoader';
 
 const getPlan = rpc.declare({ object:'foxhole.admin', method:'remove_package_plan', params:[], reject:true, nobatch:true });
 const applyPlan = rpc.declare({ object:'foxhole.admin', method:'remove_package_apply', params:['planSha256','confirmMode'], reject:true });
@@ -28,7 +28,7 @@ async function readPlan() {
 
 return view.extend({
  load: function() {
-  pixelLoader.mount();
+  foxLoader.mount();
   const lang = String(document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0];
   const plan = readPlan();
   return loadLocale(supported.includes(lang) ? lang : 'en').catch(() => null).then(dictionary => [dictionary, plan]);

@@ -14,14 +14,15 @@
   <base href="/luci-static/resources/foxhole/">
   <link rel="icon" href="./assets/foxhole-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="./assets/foxhole-180.png" sizes="180x180">
-  <script src="./pin-locale.js?v=1.0.21-r1-ui32"></script>
-  <link rel="manifest" href="./manifest.json?v=1.0.21-r1-ui32">
-  <link rel="preload" href="./assets/foxhole.png?v=1.0.21-r1-ui32" as="image" type="image/png">
+  <script src="./pin-locale.js?v=1.1.0-r1-ui35"></script>
+  <link rel="manifest" href="./manifest.json?v=1.1.0-r1-ui35">
+  <link rel="preload" href="./assets/foxhole.png?v=1.1.0-r1-ui35" as="image" type="image/png">
   <link rel="preload" href="./assets/JetBrainsMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="./assets/JetBrainsMono-Medium.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="./assets/Tiny5-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./pixel-loader.css?v=1.0.21-r1-ui32">
-  <link rel="stylesheet" href="./app.css?v=1.0.21-r1-ui32">
+  <link rel="stylesheet" href="./loading.css?v=1.1.0-r1-ui35">
+  <link rel="stylesheet" href="./app.css?v=1.1.0-r1-ui35">
+  <link rel="stylesheet" href="./palettes.css?v=1.1.0-r1-ui35">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -175,12 +176,12 @@
 
   <section id="pin-gate" class="pin-gate" data-view="pin" aria-labelledby="pin-prompt">
     <div class="pin-card">
-      <img class="pin-logo" src="./assets/foxhole.png?v=1.0.21-r1-ui32" width="512" height="512" alt="">
+      <img class="pin-logo" src="./assets/foxhole.png?v=1.1.0-r1-ui35" width="512" height="512" alt="">
       <strong class="pin-brand">FOXHOLE <b class="brand-platform">OPENWRT</b></strong>
       <p id="pin-prompt" class="muted pin-prompt" data-i18n="auth.pin_prompt"><span lang="ru" class="pin-loading-ru">Загрузка</span><span lang="en" class="pin-loading-en">Loading</span></p>
       <form id="pin-form" data-pin-form autocomplete="off">
         <div class="pin-entry" role="group" aria-labelledby="pin-prompt">
-          <i class="foxhole-pixels" aria-hidden="true"></i>
+          <i class="foxhole-orbit" aria-hidden="true"></i>
           <div class="pin-dots" aria-hidden="true">
             <span data-pin-dot></span>
             <span data-pin-dot></span>
@@ -203,7 +204,7 @@
   <div id="app-shell" class="app-shell" data-view="dashboard" hidden>
     <header id="topbar" class="topbar" data-topbar>
       <a class="brand" href="#dashboard" data-action="scroll-top" aria-label="FOXHOLE OPENWRT">
-        <img src="./assets/foxhole.png?v=1.0.21-r1-ui32" width="512" height="512" alt="">
+        <img src="./assets/foxhole.png?v=1.1.0-r1-ui35" width="512" height="512" alt="">
         <span>FOXHOLE <b class="brand-platform">OPENWRT</b></span>
       </a>
       <nav class="topbar-actions" data-i18n-aria-label="nav.primary">
@@ -722,7 +723,7 @@
 
   <template id="tpl-engines" data-template="engines">
     <div class="modal-panel" data-modal-view="engines" data-title-key="engines.title">
-      <div class="engine-analysis foxhole-loading" role="status" data-engine-analysis><span data-i18n="engines.analyzing"></span></div>
+      <div class="engine-analysis foxhole-loading foxhole-scan" role="status" data-engine-analysis><span data-i18n="engines.analyzing"></span></div>
       <label class="setting-row" data-engine-storage-row hidden><span data-i18n="engines.storage"></span>
         <select class="compact-select" data-engine-storage>
           <option value="AUTO" data-i18n="engines.auto"></option>
@@ -851,6 +852,32 @@
         <div class="setting-row">
           <span class="setting-copy with-icon">
             <span class="setting-icon" aria-hidden="true"><svg><use href="#icon-moon"/></svg></span>
+            <strong data-i18n="settings.palette"></strong>
+          </span>
+          <span class="setting-picker color-picker" data-setting-picker data-popup>
+            <select name="palette" data-color-choice="palette" hidden>
+              <option value="foxhole.existing" data-i18n="palette.original">FoxHole Original</option>
+              <option value="foxhole.mint-arcade-night">Mint Arcade Night</option>
+              <option value="foxhole.mint-arcade-day">Mint Arcade Day</option>
+              <option value="omarchy.catppuccin-mocha">Catppuccin Mocha</option>
+              <option value="omarchy.everforest">Everforest</option>
+              <option value="omarchy.white">White</option>
+              <option value="omarchy.flexoki-light">Flexoki Light</option>
+              <option value="omarchy.catppuccin-latte">Catppuccin Latte</option>
+              <option value="omarchy.rose-pine-dawn">Rosé Pine Dawn</option>
+              <option value="omarchy.tokyo-night">Tokyo Night</option>
+              <option value="omarchy.nord">Nord</option>
+              <option value="omarchy.gruvbox">Gruvbox</option>
+            </select>
+            <button class="setting-picker-trigger" type="button" data-action="toggle-popup" data-popup-trigger aria-expanded="false" data-picker-label-key="settings.palette">
+              <span class="setting-picker-value" data-setting-current></span><svg aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </button>
+            <span class="setting-picker-menu color-menu" role="listbox" data-setting-menu data-popup-menu hidden></span>
+          </span>
+        </div>
+        <div class="setting-row" data-legacy-mode>
+          <span class="setting-copy with-icon">
+            <span class="setting-icon" aria-hidden="true"><svg><use href="#icon-moon"/></svg></span>
             <strong data-i18n="settings.theme"></strong>
           </span>
           <span class="setting-picker" data-setting-picker data-popup>
@@ -872,6 +899,25 @@
           </span>
         </div>
         <div class="setting-row">
+          <span class="setting-copy with-icon">
+            <span class="setting-icon" aria-hidden="true"><svg><use href="#icon-sun"/></svg></span>
+            <strong data-i18n="settings.accent"></strong>
+          </span>
+          <span class="setting-picker color-picker" data-setting-picker data-popup>
+            <select name="accent" data-color-choice="accent" hidden>
+              <option value="default" data-i18n="accent.default">Default</option>
+              <option value="mint" data-i18n="accent.mint">Mint</option>
+              <option value="coral" data-i18n="accent.coral">Coral</option>
+              <option value="gold" data-i18n="accent.gold">Gold</option>
+              <option value="blue" data-i18n="accent.blue">Blue</option>
+            </select>
+            <button class="setting-picker-trigger" type="button" data-action="toggle-popup" data-popup-trigger aria-expanded="false" data-picker-label-key="settings.accent">
+              <span class="setting-picker-value" data-setting-current></span><svg aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </button>
+            <span class="setting-picker-menu color-menu" role="listbox" data-setting-menu data-popup-menu hidden></span>
+          </span>
+        </div>
+        <div class="setting-row">
           <label class="setting-copy with-icon" for="dark-charts">
             <span class="setting-icon" aria-hidden="true"><svg><use href="#icon-activity"/></svg></span>
             <strong data-i18n="settings.monochrome_charts"></strong>
@@ -884,6 +930,13 @@
             <strong data-i18n="settings.hide_router_status"></strong>
           </label>
           <span class="switch"><input id="hide-router-status" name="hideRouterStatus" type="checkbox" data-setting="hideRouterStatus"><i aria-hidden="true"></i></span>
+        </div>
+        <div class="setting-row" hidden>
+          <label class="setting-copy with-icon" for="hide-paired-devices">
+            <span class="setting-icon" aria-hidden="true"><svg><use href="#icon-devices"/></svg></span>
+            <strong data-i18n="settings.hide_paired_devices"></strong>
+          </label>
+          <span class="switch"><input id="hide-paired-devices" type="checkbox" data-hide-pairings><i aria-hidden="true"></i></span>
         </div>
         <button class="setting-row is-link" type="button" data-action="open-pin-change">
           <span class="setting-copy with-icon">
@@ -1174,6 +1227,6 @@
     </div>
   </template>
 
-  <script src="./app.js?v=1.0.21-r1-ui32" type="module"></script>
+  <script src="./app.js?v=1.1.0-r1-ui35" type="module"></script>
 </body>
 </html>

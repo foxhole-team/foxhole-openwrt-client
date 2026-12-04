@@ -64,10 +64,14 @@ Kompakte Installationen verwenden ein eigenes Clientmodul je ausgewähltem Proto
 
 <a id="whats-new"></a>
 
-> **🆕 Neuigkeiten - 1.0.21 Beta (FLASH r1 · RAM r2)**
+> **🆕 Neuigkeiten - 1.1.0 Beta (FLASH r1 · RAM r2)**
 >
-> - Paket für den Heim-VPN-Server hinzugefügt.
-> - Kleinere Installations- und Verbindungsfehler behoben.
+> - Die API 1.1.0 liefert den Apps Informationen zu WAN, LAN und WLAN-Funkmodulen, darunter die DHCP-Clients im LAN und der Verbindungstyp des WAN. Welche Messwerte verfügbar sind, hängt vom Routermodell und den Treibern ab.
+> - Logo, Ladeanimationen und Fortschrittsanzeigen wurden überarbeitet. Updates für FLASH und verwaltete RAM-Installationen prüfen das Paket und ermöglichen weiterhin eine Rückkehr zur vorherigen Version.
+> - Neue Designs für die App hinzugefügt.
+> - Die Portinformationen berücksichtigen die logische OpenWrt-Schnittstelle, einschließlich PPPoE und Ports einer LAN-Bridge. Auf unterstützten Routern zeigen die Apps auch die Belegung des Flash-Speichers an.
+> - Eine gekoppelte App kann den Router neu starten. Nach der VPN-Aktivierung zeigt LuCI die FoxHole-VPN-Schnittstelle und die zugehörige Firewallzone an.
+> - Schaltflächen, Prüfungen und das Anwenden von Einstellungen verwenden die neuen Anzeigen. Bei knappem Speicherplatz entfernt das Installationsprogramm für FLASH und verwaltete RAM-Installationen geprüfte Zwischenkopien und behält das Paket für die Wiederherstellung.
 
 <a id="quickstart"></a>
 
@@ -167,7 +171,7 @@ exakten Build und die Gültigkeitsfrist stehen unter [Release](RELEASE.md).
 Die Tabelle zeigt die Gesamtkapazität. Vor der Installation prüft der Assistent das genaue Modell und den freien Speicherplatz.
 
 <p align="center">
-  <img src="../media/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <img src="../media/readme/de/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
 </p>
 
 <a id="details"></a>

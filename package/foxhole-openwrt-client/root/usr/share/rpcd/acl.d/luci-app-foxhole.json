@@ -44,7 +44,9 @@
     "write": {
       "ubus": {
         "foxhole": [
+          "router.reboot",
           "settings",
+          "settings.pairingsVisibility",
           "server.save",
           "server.delete",
           "client.save",

@@ -215,35 +215,45 @@ export class PopupController {
       (viewport?.height || window.innerHeight);
     const viewportRight = viewportLeft +
       (viewport?.width || window.innerWidth);
+    const colorMenu = menu.classList.contains('color-menu');
     const anchor = menu.matches('.device-picker-menu')
       ? popup.getBoundingClientRect() : triggerRect;
-    const origin = this.floating?.marker
-      ? this.root.getBoundingClientRect() : { top: 0, left: 0 };
     if (this.floating?.naturalHeight == null) {
       menu.style.width = menu.matches('.setting-picker-menu')
         ? 'max-content' : `${anchor.width}px`;
       menu.style.maxHeight = 'none';
-      this.floating.naturalWidth = menu.offsetWidth;
-      this.floating.naturalHeight = menu.offsetHeight;
+      this.floating.naturalWidth = colorMenu ? Math.max(244, menu.offsetWidth, menu.scrollWidth) : menu.offsetWidth;
+      this.floating.naturalHeight = colorMenu ? Math.max(menu.offsetHeight, menu.scrollHeight + 2) : menu.offsetHeight;
     }
     const naturalWidth = menu.matches('.setting-picker-menu')
       ? this.floating.naturalWidth : anchor.width;
     const width = Math.min(Math.max(anchor.width, naturalWidth),
       viewportRight - viewportLeft - edge * 2);
     menu.style.width = `${width}px`;
+    if (colorMenu && this.floating.colorWidth !== width) {
+      this.floating.colorWidth = width;
+      menu.classList.toggle('color-narrow', width < 230);
+      menu.style.maxHeight = 'none';
+      this.floating.naturalHeight = Math.max(menu.offsetHeight, menu.scrollHeight + 2);
+    }
     const below = Math.max(0, viewportBottom - triggerRect.bottom - gap - edge);
     const above = Math.max(0, triggerRect.top - viewportTop - gap - edge);
     const isAbove = this.floating.naturalHeight > below && above > below;
-    const available = isAbove ? above : below;
+    const overlapsAnchor = colorMenu && this.floating.naturalHeight > Math.max(above, below);
+    const viewportHeight = Math.max(0, viewportBottom - viewportTop - 2 * edge);
+    const available = Math.min(viewportHeight, overlapsAnchor ? viewportHeight : isAbove ? above : below);
     const height = Math.min(this.floating.naturalHeight, available);
     menu.style.maxHeight = `${available}px`;
     menu.classList.toggle('is-above', isAbove);
-    const top = isAbove ? triggerRect.top - gap - height
-      : triggerRect.bottom + gap;
+    const preferredTop = overlapsAnchor
+      ? triggerRect.top + (triggerRect.height - height) / 2
+      : isAbove ? triggerRect.top - gap - height : triggerRect.bottom + gap;
+    const top = Math.max(viewportTop + edge, Math.min(preferredTop, viewportBottom - edge - height));
     const inlineEdge = this.root.ownerDocument?.documentElement?.dir === 'rtl'
       ? anchor.left : anchor.right - width;
     const left = Math.max(viewportLeft + edge,
       Math.min(inlineEdge, viewportRight - width - edge));
+    const origin = this.floating?.marker ? this.root.getBoundingClientRect() : {top:0, left:0};
     menu.style.top = `${top - origin.top}px`;
     menu.style.left = `${left - origin.left}px`;
   }
@@ -277,6 +287,10 @@ export class PopupController {
           this.floating.marker = marker;
           this.root.append(menu);
           this.root.classList.add('has-popup-fallback');
+          if (typeof ResizeObserver === 'function') {
+            this.floating.observer = new ResizeObserver(() => this.requestReposition());
+            this.floating.observer.observe(this.root);
+          }
         }
       }
       this.place(popup, trigger, menu);
@@ -286,6 +300,7 @@ export class PopupController {
         menu.removeAttribute('popover');
       }
       if (this.floating?.popup === popup) {
+        this.floating.observer?.disconnect();
         this.floating.marker?.replaceWith(menu);
         this.root.classList.remove('has-popup-fallback');
       }

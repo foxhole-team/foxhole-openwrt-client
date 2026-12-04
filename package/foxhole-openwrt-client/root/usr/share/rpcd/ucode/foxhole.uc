@@ -10,6 +10,8 @@ import * as ubus from 'ubus';
 import * as model from '/usr/share/foxhole/model.uc';
 import * as runtime_model from '/usr/share/foxhole/runtime-model.uc';
 import * as probe from '/usr/share/foxhole/probe.uc';
+import * as luci_vpn from '/usr/share/foxhole/luci-vpn.uc';
+import * as hardware from '/usr/share/foxhole/hardware.uc';
 import * as history_store from '/usr/share/foxhole/history.uc';
 import * as logs from '/usr/share/foxhole/log-service.uc';
 import * as inbound from '/usr/share/foxhole/inbound.uc';
@@ -532,12 +534,16 @@ function telemetry_sample(state) {
 	return { sample, runtime };
 };
 
-function telemetry() {
-	let state = state_record();
-	let current = telemetry_sample(state);
+function telemetry(current_only) {
+	let current = telemetry_sample(state_record());
 	let sample = current.sample;
-	return { available: sample.load != null || sample.memory.total != null,
-		sample, history: history_store.read_preview(), runtime: current.runtime };
+	let result = { available: sample.load != null || sample.memory.total != null,
+		sample, hardware: hardware.snapshot(sample) };
+	if (!current_only) {
+		result.history = history_store.read_preview();
+		result.runtime = current.runtime;
+	}
+	return result;
 };
 
 function admit_server(raw, engine) {
@@ -569,9 +575,35 @@ function remote_uplink() {
 	return result;
 };
 
+const APPEARANCE_PATH = '/etc/foxhole/panel-appearance.json';
+
+function panel_appearance() {
+	let raw = store.read(APPEARANCE_PATH, 1024);
+	if (raw == null) return { revision: 0, hidePairedDevices: false };
+	let value = json(raw);
+	if (value?.schema != 1 || type(value.revision) != 'int' || value.revision < 0 ||
+	    type(value.hidePairedDevices) != 'bool') fail('storage_error');
+	return { revision: value.revision, hidePairedDevices: value.hidePairedDevices };
+};
+
+function set_pairings_visibility(request) {
+	session(request);
+	return locked(() => {
+		session(request);
+		let prefs = panel_appearance(), hidden = request.args.hidePairedDevices;
+		if (type(hidden) != 'bool') fail('invalid_settings');
+		if (prefs.hidePairedDevices == hidden) return prefs;
+		if (valid_revision(request.args.revision) != prefs.revision || prefs.revision >= 0x7fffffff) fail('revision_conflict');
+		let next = { revision: prefs.revision + 1, hidePairedDevices: hidden };
+		store.write(APPEARANCE_PATH, sprintf('%J', { schema: 1, ...next }));
+		return next;
+	});
+};
+
 function public_state(state) {
 	let runtime = runtime_status(state);
 	let result = model.public_state(state, runtime);
+	try { result.panelAppearance = panel_appearance(); } catch (_) {}
 	result.installedProtocols = protocol_facts.installed();
  result.vpnServer = { schema: 1, enabled: server_mode.enabled(state) };
 	result.pairedDeviceCount = length(pairing.public_devices(pairing_record()));
@@ -789,6 +821,7 @@ function start_server(request) {
 			state.revision++;
 			write_json(STATE_PATH, state, 0o600);
 		}
+		luci_vpn.register();
 		return state;
 	});
 	restart_runtime(result);
@@ -1751,7 +1784,7 @@ function package_status(request) {
   if (lanAddress != null) routerInfo.lanAddress = lanAddress;
  }
 	return { schema: 1, product: 'foxhole', installed: true,
-		backupSupported: true,
+		rebootSupported: true, backupSupported: true,
 		pinConfigured: auth?.changed == true, resetSupported: true, packageUpdates: deployment != null,
 		updateVerificationUnavailable: deployment == null,
         initialAutoUpdateSupported:true,initialAutoUpdateDefault:initialChoice!=false,
@@ -1760,6 +1793,19 @@ function package_status(request) {
 		version: deployment?.version ?? null, storage: deployment?.storage ?? null, installedModules: modules, hysteriaComponent, routerInfo,
 		homeServerEnabled: server_mode.enabled(currentState),
 		licenseRequired: license_required(auth), licenseVersion: LICENSE_VERSION };
+};
+
+function router_reboot(request) {
+	session(request);
+	if (request.args.confirm != true) fail('invalid_settings');
+	let expected = valid_revision(request.args.revision);
+	return engine_service.update_locked(() => locked(() => {
+		session(request);
+		engine_service.guard_mutation();
+		if (state_record().revision != expected) fail('revision_conflict');
+		if (system(['/bin/ubus', 'call', 'system', 'reboot'], 3000) != 0) fail('unavailable');
+		return { accepted: true };
+	}));
 };
 
 function setup_reset(request) {
@@ -1779,8 +1825,10 @@ function setup_reset(request) {
 		    system([ '/etc/init.d/foxhole-inbound', 'stop' ], 10000) != 0)
 			fail('unavailable');
 		let inbound_path = '/etc/foxhole/inbound.json';
-		store.target(inbound_path);
-		if (fs.lstat(inbound_path) && !fs.unlink(inbound_path)) fail('storage_error');
+		for (let path in [inbound_path, APPEARANCE_PATH]) {
+			store.target(path);
+			if (fs.lstat(path) && !fs.unlink(path)) fail('storage_error');
+		}
 		pin_policy.reset();
 		let cleared = model.defaults();
 		cleared.revision = state.revision + 1;
@@ -1821,6 +1869,8 @@ function call(name, request, fn) {
 };
 
 const methods = {
+ 'settings.pairingsVisibility': { args: { token: '', revision: 0, hidePairedDevices: false }, call: request => call('settings.pairingsVisibility', request, set_pairings_visibility) },
+ 'router.reboot': { args: { token: '', revision: 0, confirm: false }, call: request => call('router.reboot', request, router_reboot) },
  'vpnServer.job': { args: { token: '', jobId: '' }, call: request => call('vpnServer.job', request, request => server_install.job(request.args.jobId,engine_principal(request))) },
  'vpnServer.plan': { args: { token: '' }, call: request => call('vpnServer.plan', request, vpn_server_plan) },
  'vpnServer.set': { args: { token: '', revision: 0, enabled: false, confirmed: false, planSha256: '', removeComponent: false }, call: request => call('vpnServer.set', request, vpn_server_set) },
@@ -1881,8 +1931,8 @@ const methods = {
 	'pair.revoke': { args: { token: '', id: '' },
 		call: request => call('pair.revoke', request, pair_revoke) },
 	state: { args: { token: '' }, call: request => call('state', request, state_call) },
-	telemetry: { args: { token: '' }, call: request => call('telemetry', request,
-		request => { session(request); return telemetry(); }) },
+	telemetry: { args: { token: '', currentOnly: false }, call: request => call('telemetry', request,
+		request => { session(request); return telemetry(request.args.currentOnly === true); }) },
 	settings: { args: { token: '', revision: 0, settings: {}, countries: [],
 		devices: [], sites: [] }, call: request => call('settings', request, settings_call) },
 	'routing.test': { args: { token: '', revision: 0, settings: {}, countries: [], devices: [], sites: [] },

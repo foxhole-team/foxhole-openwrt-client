@@ -1,11 +1,12 @@
-import { UpdatePanel, initializeUpdatePolicy } from './update-panel.js?v=1.0.21-r1-ui32';
-import { EnginePanel } from './engine-panel.js?v=1.0.21-r1-ui32';
-import { BackupPanel } from './backup-panel.js?v=1.0.21-r1-ui32';
-import { LogsPanel } from './logs-panel.js?v=1.0.21-r1-ui32';
-import { PairingPanel } from './pairing-panel.js?v=1.0.21-r1-ui32';
-import { HelpPanel } from './help-content.js?v=1.0.21-r1-ui32';
-import { hasHost, request, cancelPending, PanelError } from './bridge.js?v=1.0.21-r1-ui32';
-import { Charts, formatBytes, setCountryLabel } from './charts.js?v=1.0.21-r1-ui32';
+import { PanelPalettes } from './palette-picker.js?v=1.1.0-r1-ui35';
+import { UpdatePanel, initializeUpdatePolicy } from './update-panel.js?v=1.1.0-r1-ui35';
+import { EnginePanel } from './engine-panel.js?v=1.1.0-r1-ui35';
+import { BackupPanel } from './backup-panel.js?v=1.1.0-r1-ui35';
+import { LogsPanel } from './logs-panel.js?v=1.1.0-r1-ui35';
+import { PairingPanel } from './pairing-panel.js?v=1.1.0-r1-ui35';
+import { HelpPanel } from './help-content.js?v=1.1.0-r1-ui35';
+import { hasHost, request, cancelPending, PanelError } from './bridge.js?v=1.1.0-r1-ui35';
+import { Charts, formatBytes, setCountryLabel } from './charts.js?v=1.1.0-r1-ui35';
 import {
   clientDeviceIcon, clientDeviceType, clone, countryCodes,
   countryFlagPath, finite, maskIpv4, maskMac, networkDeviceIcon,
@@ -13,10 +14,10 @@ import {
   panelTheme, setPanelTheme, randomId,
   serverCountryCode,
   validAddress
-} from './frontend-model.js?v=1.0.21-r1-ui32';
+} from './frontend-model.js?v=1.1.0-r1-ui35';
 import {
   bindVerticalDismiss, ModalFlow, PopupController, waitForMotion
-} from './ui-controller.js?v=1.0.21-r1-ui32';
+} from './ui-controller.js?v=1.1.0-r1-ui35';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -28,6 +29,8 @@ const supportedLanguages = ['en', 'ru', 'de', 'fr', 'es', 'ja', 'zh', 'ar'];
 const languageFlags = { ru: 'RU', en: 'GB', ja: 'JP', de: 'DE', fr: 'FR', es: 'ES', zh: 'CN', ar: 'SA' };
 const dictionary = {};
 let language = supportedLanguages.includes(storage.get('language')) ? storage.get('language') : 'ru';
+const palettes = new PanelPalettes(storage, document.querySelector('#tpl-interface-settings').content
+  .querySelector('[data-color-choice="palette"]').options);
 const savedTheme = storage.get('theme');
 let preferredTheme = ['light', 'foxhole'].includes(savedTheme) ? savedTheme : 'dark';
 let preferredPlainHeadings = storage.get('plainHeadings') === '1';
@@ -39,6 +42,7 @@ const LICENSE_VERSION = 1;
 let licenseRequired = false;
 let licenseRequiredVersion = LICENSE_VERSION;
 let state = null;
+let pendingPairingsVisibility = null;
 let clientObservations = new Map();
 let clientStatusRevision = null;
 let clientStatusNextPoll = 0;
@@ -55,6 +59,7 @@ let draftSession = 0;
 let draftNoticeKey = null;
 let dhcpDevices = [];
 let busy = false;
+let requestButton = null;
 let pollTimer = 0;
 let polling = false;
 let failures = 0;
@@ -93,6 +98,7 @@ function translate(root = document) {
       node.setAttribute(attribute, t(node.getAttribute(`data-i18n-${attribute}`)));
     }
   }
+  palettes.render(root, preferredTheme, picker => popups.parts(picker).menu, t);
   syncSettingPickers(root);
   syncRoutePickers(root);
   syncFontStyleLabel(root);
@@ -540,6 +546,7 @@ function appearance(settings, renderEntities = true) {
     next.darkCharts !== lastAppearance.darkCharts || languageChanged;
   language = next.language;
   preferredTheme = next.theme;
+  palettes.apply(preferredTheme);
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
   document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.classList.toggle('theme-light',
@@ -607,6 +614,15 @@ function toast(message, kind = 'success', duration = 5000, oneLine = false) {
 
 function setBusy(value) {
   busy = value;
+  if (value && requestButton?.isConnected && requestButton.tagName === 'BUTTON') {
+    requestButton.setAttribute('aria-busy', 'true');
+    requestButton.dataset.waiting = '';
+  } else if (!value) {
+    for (const button of $$('button[data-waiting]')) {
+      delete button.dataset.waiting;
+      button.removeAttribute('aria-busy');
+    }
+  }
   for (const node of $$('button, input, textarea, select', $('#modal-shell'))) {
     if (value) { node.dataset.wasDisabled = String(node.disabled); node.disabled = true; }
     else { node.disabled = node.dataset.wasDisabled === 'true'; delete node.dataset.wasDisabled; }
@@ -670,7 +686,11 @@ function renderAbout() {
 
 function applyState(next) {
   if (!next || next.schema !== 1 || !next.settings || !Array.isArray(next.servers) || !Array.isArray(next.clients)) throw new PanelError('unavailable');
+  const previousAppearance = state?.panelAppearance;
   state = normalizedState(next);
+  if (previousAppearance && state.panelAppearance && previousAppearance.revision > state.panelAppearance.revision)
+    state.panelAppearance = previousAppearance;
+  showPairingsPreference();
   pairingPanel.renderHeader(state.pairedDeviceCount);
   syncVpnContext();
   if (!draft) appearance(state.settings, false);
@@ -975,8 +995,43 @@ async function setVpnServer(enabled, removeComponent = false) {
   renderSettings();
 }
 
+function showPairingsPreference() {
+  const prefs = state?.panelAppearance;
+  const hidden = pendingPairingsVisibility ?? (prefs?.hidePairedDevices === true);
+  const entry = $('[data-paired-phone-button]');
+  if (entry) entry.hidden = hidden;
+  const toggle = $('[data-hide-pairings]');
+  if (!toggle) return;
+  toggle.closest('.setting-row').hidden = !prefs;
+  toggle.checked = hidden;
+  toggle.disabled = pendingPairingsVisibility !== null;
+}
+
+async function setPairingsVisibility(hidden) {
+  if (!state?.panelAppearance || pendingPairingsVisibility !== null) return;
+  const generation = epoch;
+  pendingPairingsVisibility = hidden;
+  showPairingsPreference();
+  try {
+    const result = await api('settings.pairingsVisibility', {revision: state.panelAppearance.revision, hidePairedDevices: hidden});
+    if (generation !== epoch) return;
+    if (!Number.isInteger(result?.revision) || result.hidePairedDevices !== hidden) throw new PanelError('unavailable');
+    if (result.revision >= state.panelAppearance.revision) state.panelAppearance = result;
+  } catch (error) {
+    if (generation !== epoch) return;
+    try {
+      const actual = await api('state');
+      if (generation === epoch) applyState(actual);
+    } catch {}
+    if (generation === epoch) toast(errorText(error), 'error');
+  } finally {
+    if (generation === epoch) { pendingPairingsVisibility = null; showPairingsPreference(); }
+  }
+}
+
 function renderSettings() {
   if (!draft) return;
+  showPairingsPreference();
   const serverToggle = $('[data-vpn-server-toggle]');
   if (serverToggle) serverToggle.checked = state.settings.vpnServerEnabled === true;
   for (const node of $$('[data-setting]')) {
@@ -987,6 +1042,7 @@ function renderSettings() {
     }
     else node.value = value;
   }
+  palettes.render(document, panelTheme(draft.settings), picker => popups.parts(picker).menu, t);
   syncGamesControls();
   const languageSelect = $('[data-language]');
   if (languageSelect) languageSelect.value = draft.settings.language;
@@ -1409,7 +1465,7 @@ function renderDevicePicker() {
   const selected = selectedDeviceMacs();
   list.replaceChildren();
   if (dhcpLoading) {
-    list.append(element('p', 'list-empty foxhole-loading', t('exceptions.devices_loading')));
+    list.append(element('p', 'list-empty foxhole-loading foxhole-scan', t('exceptions.devices_loading')));
   } else if (!dhcpDevices.length) {
     list.append(element('p', 'list-empty', t(dhcpFailed
       ? 'exceptions.devices_unavailable' : 'exceptions.no_devices')));
@@ -1746,6 +1802,9 @@ async function persistDraft() {
   if (!draft || draftSaving || draftSaved >= draftChange) return;
   const session = draftSession;
   draftSaving = true;
+  const stage = $('[data-modal-stage]');
+  stage.setAttribute('aria-busy', 'true');
+  dialog.classList.add('is-applying');
   let retried = false;
   try {
     while (draft && session === draftSession &&
@@ -1805,6 +1864,8 @@ async function persistDraft() {
     }
   } finally {
     draftSaving = false;
+    stage.removeAttribute('aria-busy');
+    dialog.classList.remove('is-applying');
     if (draft && draftSaved < draftChange) void persistDraft();
   }
 }
@@ -2241,7 +2302,7 @@ async function poll() {
   void refreshClientStatuses();
   const currentEpoch = epoch;
   try {
-    const payload = await api('telemetry');
+    const payload = await api('telemetry', {currentOnly: false});
     if (currentEpoch !== epoch) return;
     telemetryAvailable = payload.available === true;
     showTelemetryStatus(telemetryAvailable ? null : 'dashboard.no_telemetry');
@@ -2288,6 +2349,7 @@ function localLock() {
   licenseRequired = false;
   licenseRequiredVersion = LICENSE_VERSION;
   state = null;
+  pendingPairingsVisibility = null;
   clientObservations.clear();
   clientStatusRevision = null;
   clientStatusNextPoll = 0;
@@ -2560,11 +2622,13 @@ document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target || target.type === 'submit') return;
   event.preventDefault();
+  requestButton = target;
   void perform(target.dataset.action, target);
 });
 
 document.addEventListener('submit', (event) => {
   const form = event.target;
+  requestButton = event.submitter || null;
   if (form.matches('[data-pin-form]')) { void unlock(event); return; }
   event.preventDefault();
   if (busy || modal.transitioning || !token) return;
@@ -2652,6 +2716,16 @@ document.addEventListener('change', (event) => {
   if (input.matches('[data-vpn-server-toggle]')) {
     if (input.checked) void requestVpnServerEnable();
     else void requestVpnServerDisable();
+    return;
+  }
+  if (input.matches('[data-hide-pairings]')) { void setPairingsVisibility(input.checked); return; }
+  if (input.matches('[data-color-choice]') && draft) {
+    palettes.select(input.dataset.colorChoice, input.value);
+    palettes.apply(preferredTheme);
+    renderSettings();
+    charts.invalidateStyles();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+      getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
     return;
   }
   if (input.matches('[data-setting]') && draft) {

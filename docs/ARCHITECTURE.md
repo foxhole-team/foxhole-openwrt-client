@@ -308,3 +308,13 @@ normal runtime and authenticated API become available. Enrollment binds the
 actual selected helper and bank rather than assuming a future release URL.
 Source and host policy checks do not replace target TLS, installation or
 physical reboot qualification.
+
+## Paired router telemetry and control
+
+Version 1.1.0 adds `hardware` to the existing authenticated `telemetry` response. Mobile dashboards send `currentOnly: true` to receive the current sample and hardware without reading chart history. Omitting the flag preserves the full web response. A `schema` value of 1 enables hardware details. The earlier `sample` object retains its timestamp in milliseconds, uptime in seconds, byte counters, CPU percentage and latency. Rate displays must use consecutive samples from the same interface and boot.
+
+`hardware.ports` follows the physical WAN and LAN devices declared in the board layout. Each entry has an interface ID, role and carrier state. The hardware sample also reports writable root storage use as a percentage when system storage counters are available. The resolver matches each physical device against netifd interface devices and Linux bridge membership. The active WAN probe interface takes precedence for PPPoE, and ambiguous matches leave interface-specific fields empty. Link speed is in Mbit/s. For WAN, protocol, address and uptime describe the active IP interface. Country comes from its existing WAN probe. For LAN, the DHCP count includes unexpired leases with a dynamic MAC entry on that exact bridge port. An address on a LAN entry belongs to the router's bridge. `radios` describes observed wireless interfaces and their SSID, encryption, band, associated client count and mean observed RSSI of associated stations. Absent measurements are null. The API returns neither station MAC addresses nor wireless credentials. CPU temperature is in Celsius when the kernel exposes a matching sensor.
+
+On an explicit VPN start, the router registers a passive `FoxHoleVPN` interface for `foxhole0` and the `fox_link` firewall zone. Existing bindings or pending UCI edits take precedence. The zone inherits the default output policy, rejects unsolicited input and forwarding and adds no NAT, route or forwarding exception. LuCI 25.12 derives the zone colour from its name. The FoxHole runtime continues to own the TUN and validate the connected state.
+
+Clients enable reboot when `package.status.rebootSupported` is true. The authenticated `router.reboot` request requires `confirm: true` and the current state revision. The router checks package and backup locks before calling procd. A lost acknowledgement is resolved by reconnecting and inspecting status.

@@ -2,7 +2,7 @@
 'require form';
 'require request';
 'require view';
-'require foxhole.loader as pixelLoader';
+'require foxhole.loader as foxLoader';
 
 function loadLocale(name) {
 	return request.get(L.resource('foxhole/locales/' + name + '.json'), {
@@ -14,7 +14,7 @@ const languages = ['ru', 'en', 'ja', 'de', 'fr', 'es', 'zh'];
 
 return view.extend({
 	load: function() {
-  pixelLoader.mount();
+  foxLoader.mount();
 		return Promise.all(languages.map(loadLocale));
 	},
 

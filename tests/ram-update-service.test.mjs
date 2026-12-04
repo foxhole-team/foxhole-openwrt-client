@@ -16,7 +16,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const globals = {
   type: value => value == null ? 'null' : Array.isArray(value) ? 'array' : typeof value === 'boolean' ? 'bool' : Number.isInteger(value) ? 'int' : typeof value,
   length: value => Buffer.isBuffer(value) || Array.isArray(value) ? value.length : typeof value === 'string' ? Buffer.byteLength(value) : Object.keys(value).length,
-  keys: Object.keys, map: (value, fn) => value.map(fn), filter: (value, fn) => value.filter(fn), sort: value => [...value].sort(),
+  keys: Object.keys, map: (value, fn) => value.map(fn), filter: (value, fn) => value.filter(fn), sort: (value, order) => [...value].sort(order),
   split: (value, separator) => value.split(separator), join: (separator, value) => value.join(separator), shift: value => value.shift(), push: (value, item) => value.push(item),
   index: (value, item) => value.indexOf(item), match: (value, pattern) => String(value).match(pattern),
   substr: (value, from, count) => value.substr(from, count), slice: (value, from, to) => value.slice(from, to),
@@ -40,7 +40,7 @@ function load(name, bindings, replaceCapture = false) {
   return new Function(...Object.keys(values), `${source}\nreturn {${exported.join(',')}};`)(...Object.values(values));
 }
 class Memory {
-  files = new Map(); serial = 20; clock = 1000; random = 1; crashAppend = false;
+  files = new Map(); serial = 20; clock = 1000; random = 1; crashAppend = false; availableKiB = 131072;
   put(path, raw, mode = 0o600) {
     this.dir(dirname(path));this.files.set(path, { type: 'file', uid: 0, gid: 0, nlink: 1, mode,
       size: Buffer.byteLength(raw), inode: ++this.serial, dev: { major: 0, minor: 1 }, mtime: this.serial, ctime: this.serial, raw });
@@ -71,12 +71,16 @@ class Memory {
   fs() {
     return { dirname, lstat: path => this.files.has(path) ? { ...this.files.get(path) } : null,
       readfile: (path, maximum) => path === '/dev/urandom' ? Buffer.alloc(maximum,this.random++)
-        : path === '/proc/uptime' ? `${(this.clock/1000).toFixed(2)} 0.00` : path === '/proc/meminfo' ? 'MemAvailable: 131072 kB\n'
+        : path === '/proc/uptime' ? `${(this.clock/1000).toFixed(2)} 0.00` : path === '/proc/meminfo' ? `MemAvailable: ${this.availableKiB} kB\n`
         : path === '/proc/sys/kernel/random/boot_id' ? '12345678-1234-1234-1234-123456789abc'
         : path === '/proc/self/mountinfo' ? '' : this.get(path)?.slice(0,maximum) ?? null,
       chmod: (path,mode) => {const value=this.files.get(path);if(!value)return false;value.mode=mode;return true;},
       open: (...args) => this.open(...args), unlink: path => this.files.delete(path),
-      rmdir: path => this.files.delete(path), rename: (from,to) => {if(!this.files.has(from))return false;this.files.set(to,this.files.get(from));this.files.delete(from);return true;},
+      rmdir: path => {
+        if (path.startsWith('/tmp/foxhole/ram-updates/candidates/') && path.endsWith('/root'))
+          this.availableKiB += 16;
+        return this.files.delete(path);
+      }, rename: (from,to) => {if(!this.files.has(from))return false;this.files.set(to,this.files.get(from));this.files.delete(from);return true;},
       glob: pattern => {const p=dirname(pattern),hidden=pattern.endsWith('/.*');return [...this.files.keys()].filter(path=>path!==p&&dirname(path)===p&&(path.slice(p.length+1).startsWith('.')===hidden));} };
   }
   store() {return { directory: path=>this.dir(path), target: ()=>{}, file_metadata:()=>true,
@@ -111,7 +115,7 @@ function fixture() {
   const principal={kind:'admin',user:'root',verifier:'a'.repeat(64)};
   const binding=profile=>({routerId:sha('router'),bootId:'12345678-1234-1234-1234-123456789abc',architecture:'aarch64_cortex-a53',worldSha256:sha(memory.get('/etc/apk/world')),
     catalogSha256:sha('catalog'),stopIntent:memory.json('/etc/foxhole/engine-intent.json')?.revision??0,activeProfileId:profile.activeServerId,
-    activeConfigSha256:null,flashAvailableBytes:100000000,ramAvailableBytes:100000000});
+    activeConfigSha256:null,flashAvailableBytes:100000000,ramAvailableBytes:memory.availableKiB*1024});
   const capture=(operation,args)=>{
     environment.captures.push(operation);
     environment.beforeCapture?.(operation,args);
@@ -144,7 +148,8 @@ function fixture() {
     }
     throw new Error(`unexpected native operation ${operation}`);
   };
-  const service=load('ram-update-service.uc',{model,updates,fs:memory.fs(),store:memory.store(),capture,
+  const scratch=load('update-scratch.uc',{policy:updates,fs:memory.fs()});
+  const service=load('ram-update-service.uc',{model,updates,scratch,fs:memory.fs(),store:memory.store(),capture,
     core_upload:{busy:()=>false},core_updates:{check:()=>{if(environment.coreOffline)throw new Error('update_download_failed');return null;},cleanup_staging:()=>{},recent_current:value=>value.coreCheckedCandidate||null,current_identity:value=>value.coreCheckedCandidate!=null},
     core_catalog:{network_unreachable:()=>environment.coreOffline===true},
     bootstrap:{flash_required_bytes:1048576,prove:()=>({modeled:true}),recheck:()=>{}},
@@ -298,4 +303,29 @@ test('verified GitHub list with only older BASE reports the installed RAM versio
  assert.equal(status.availableVersion,status.currentVersion);assert.equal(status.failureReason,null);
  assert.ok(status.lastCheckedAtUnixMs>0);assert.equal(f.environment.captures.includes('verify'),false);
  assert.throws(()=>f.service.plan({expectedRevision:status.revision},f.principal));
+});
+
+test('tight RAM releases verified staging files and keeps the signed candidate, active marker and configuration', () => {
+  const f = fixture(), upload = f.begin(), previous = f.memory.get(MARKER), profile = f.memory.get(PROFILE);
+  f.service.device_chunk(f.chunk(upload.uploadId), f.principal);
+  f.environment.beforeCapture = operation => {
+    if (operation === 'extract') f.memory.availableKiB = 20481;
+  };
+  const result = f.service.device_finish({uploadId: upload.uploadId}, f.principal);
+  assert.equal(result.availability, 'AVAILABLE');
+  const candidate = f.memory.json(STATE).candidate;
+  assert.equal(f.memory.json(dirname(candidate.root) + '/receipt.json').compact, true);
+  assert.equal(f.memory.fs().lstat(candidate.root), null);
+  assert.equal(f.memory.get(candidate.archive), f.apk);
+  assert.equal(f.memory.get(MARKER), previous);
+  assert.equal(f.memory.get(PROFILE), profile);
+});
+
+test('insufficient memory before verification preserves the live deployment', () => {
+  const f = fixture(), upload = f.begin(), previous = f.memory.get(MARKER);
+  f.service.device_chunk(f.chunk(upload.uploadId), f.principal);
+  f.memory.availableKiB = 8192;
+  assert.throws(() => f.service.device_finish({uploadId: upload.uploadId}, f.principal), /no_space/i);
+  assert.equal(f.memory.get(MARKER), previous);
+  assert.ok(!f.environment.captures.includes('switch'));
 });
