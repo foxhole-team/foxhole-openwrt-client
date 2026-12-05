@@ -171,7 +171,7 @@ S2/OpenPGP inutilisées ; les vérifications du build exact et l’échéance de
 Le tableau indique la capacité totale. Avant l’installation, l’assistant vérifie le modèle exact et l’espace disponible.
 
 <p align="center">
-  <img src="../media/readme/fr/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="../media/readme/fr/dashboard.png"><img src="../media/readme/fr/dashboard.png" width="760" alt="État du routeur, trafic WAN et VPN et latence dans le tableau de bord OpenWrt."><br>État du routeur, trafic WAN et VPN et latence dans le tableau de bord OpenWrt.</a>
 </p>
 
 <a id="details"></a>

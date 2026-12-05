@@ -170,7 +170,7 @@ sh install.sh --bundle /tmp/bundle --manifest-sha256 HASH --hy2 --ram --apply
 表には総容量を記載しています。インストール前に機種と空き容量を確認します。
 
 <p align="center">
-  <img src="../media/readme/ja/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="../media/readme/ja/dashboard.png"><img src="../media/readme/ja/dashboard.png" width="760" alt="OpenWrt ダッシュボードのルーター状態、WAN・VPN トラフィック、遅延。"><br>OpenWrt ダッシュボードのルーター状態、WAN・VPN トラフィック、遅延。</a>
 </p>
 
 <a id="details"></a>

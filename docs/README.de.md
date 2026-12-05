@@ -171,7 +171,7 @@ exakten Build und die Gültigkeitsfrist stehen unter [Release](RELEASE.md).
 Die Tabelle zeigt die Gesamtkapazität. Vor der Installation prüft der Assistent das genaue Modell und den freien Speicherplatz.
 
 <p align="center">
-  <img src="../media/readme/de/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="../media/readme/de/dashboard.png"><img src="../media/readme/de/dashboard.png" width="760" alt="Routerstatus, WAN- und VPN-Datenverkehr sowie Latenz im OpenWrt-Dashboard."><br>Routerstatus, WAN- und VPN-Datenverkehr sowie Latenz im OpenWrt-Dashboard.</a>
 </p>
 
 <a id="details"></a>

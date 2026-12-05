@@ -171,7 +171,7 @@ S2/OpenPGP; точные ограничения и срок исключений
 В таблице указана полная ёмкость памяти. Перед установкой мастер проверяет точную модель и свободное место.
 
 <p align="center">
-  <img src="../media/readme/ru/dashboard-ru.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="../media/readme/ru/dashboard-ru.png"><img src="../media/readme/ru/dashboard-ru.png" width="760" alt="Состояние роутера, трафик WAN и VPN и задержка в панели OpenWrt."><br>Состояние роутера, трафик WAN и VPN и задержка в панели OpenWrt.</a>
 </p>
 
 <a id="details"></a>

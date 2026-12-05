@@ -171,7 +171,7 @@ S2/OpenPGP no utilizados; las comprobaciones de la compilación exacta y la cadu
 La tabla indica la capacidad total. Antes de instalar, el asistente comprueba el modelo exacto y el espacio disponible.
 
 <p align="center">
-  <img src="../media/readme/es/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="../media/readme/es/dashboard.png"><img src="../media/readme/es/dashboard.png" width="760" alt="Estado del router, tráfico WAN y VPN y latencia en el panel de OpenWrt."><br>Estado del router, tráfico WAN y VPN y latencia en el panel de OpenWrt.</a>
 </p>
 
 <a id="details"></a>

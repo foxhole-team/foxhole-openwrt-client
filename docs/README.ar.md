@@ -135,7 +135,7 @@ sh install.sh --bundle /tmp/bundle --manifest-sha256 HASH --hy2 --ram --apply
 
 يعرض الجدول سعة الذاكرة الكلية. قبل التثبيت يتحقق المعالج من الطراز الدقيق والمساحة المتاحة.
 
-<p align="center"><img src="../media/readme/ar/dashboard.png" width="100%" alt="لوحة FoxHole OpenWrt Client"></p>
+<p align="center"><a href="../media/readme/ar/dashboard.png"><img src="../media/readme/ar/dashboard.png" width="760" alt="حالة الموجّه وحركة مرور WAN وVPN وزمن الاستجابة في لوحة OpenWrt."><br>حالة الموجّه وحركة مرور WAN وVPN وزمن الاستجابة في لوحة OpenWrt.</a></p>
 
 <a id="details"></a>
 

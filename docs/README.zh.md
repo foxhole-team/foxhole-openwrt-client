@@ -170,7 +170,7 @@ sh install.sh --bundle /tmp/bundle --manifest-sha256 HASH --hy2 --ram --apply
 表中列出的是硬件总容量。安装前，安装程序会检查具体型号及可用空间。
 
 <p align="center">
-  <img src="../media/readme/zh-CN/dashboard.png" width="100%" alt="FoxHole OpenWrt Client dashboard">
+  <a href="../media/readme/zh-CN/dashboard.png"><img src="../media/readme/zh-CN/dashboard.png" width="760" alt="OpenWrt 面板中的路由器状态、WAN 和 VPN 流量及延迟。"><br>OpenWrt 面板中的路由器状态、WAN 和 VPN 流量及延迟。</a>
 </p>
 
 <a id="details"></a>
